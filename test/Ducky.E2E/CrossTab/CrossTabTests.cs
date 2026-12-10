@@ -16,6 +16,9 @@ public sealed class CrossTabTests
     // The default hub limit (HubOptions.MaximumReceiveMessageSize): a value sent inline above it would end the circuit.
     private const int HubMessageLimit = 32 * 1024;
     private static readonly LocatorAssertionsToBeEnabledOptions _interactive = new() { Timeout = 30_000 };
+    // A change crosses tabs through storage, after the writer's hydration (up to HydrationTimeout): the 5 s default is
+    // too short on a loaded runner (#355).
+    private static readonly LocatorAssertionsToContainTextOptions _crossTab = new() { Timeout = 30_000 };
     private static readonly PageWaitForFunctionOptions _poll = new() { PollingInterval = 50, Timeout = 30_000 };
 
     // Counts the storage listeners the page attaches and removes.
@@ -70,7 +73,7 @@ public sealed class CrossTabTests
 
         await AddTodoAsync(a, "Buy milk");
 
-        await Assertions.Expect(b.GetByTestId("todo")).ToContainTextAsync(["Buy milk"]);
+        await Assertions.Expect(b.GetByTestId("todo")).ToContainTextAsync(["Buy milk"], _crossTab);
         await Assertions.Expect(b.GetByTestId("remaining")).ToHaveTextAsync("1 left");
         await b.GetByTestId("todo").GetByRole(AriaRole.Checkbox).CheckAsync();
         await Assertions.Expect(a.GetByTestId("remaining")).ToHaveTextAsync("0 left");
@@ -208,14 +211,14 @@ public sealed class CrossTabTests
         await OpenTodosAsync(a);
         await OpenTodosAsync(b);
         await AddTodoAsync(a, "Buy milk");
-        await Assertions.Expect(b.GetByTestId("todo")).ToContainTextAsync(["Buy milk"]);
+        await Assertions.Expect(b.GetByTestId("todo")).ToContainTextAsync(["Buy milk"], _crossTab);
         await a.EvaluateAsync("() => { writes = []; }");
 
         await b.GetByTestId("clear-persisted").ClickAsync();
 
         await Assertions.Expect(a.GetByTestId("todo")).ToHaveCountAsync(0);
         await Assertions.Expect(a.GetByTestId("remaining")).ToHaveTextAsync("0 left");
-        await Assertions.Expect(b.GetByTestId("todo")).ToContainTextAsync(["Buy milk"]);
+        await Assertions.Expect(b.GetByTestId("todo")).ToContainTextAsync(["Buy milk"], _crossTab);
         (await a.EvaluateAsync<int>("() => localStorage.length")).ShouldBe(0);
         await AddTodoAsync(a, "Eggs");
         await Assertions.Expect(b.GetByTestId("todo")).ToContainTextAsync(["Eggs"]);

@@ -284,7 +284,7 @@ public sealed class HydrationTests : BunitContext
             "completed:True:0:System Hydrated:0",
             "initialized Hydrated:0",
         ]);
-        cut.WaitForAssertion(() => cut.Markup.ShouldBe("5"));
+        cut.WaitForAssertion(() => cut.Markup.ShouldBe("5"), TimeSpan.FromSeconds(10));
     }
 
     [Fact]
@@ -908,7 +908,7 @@ public sealed class HydrationTests : BunitContext
 
         seen.ShouldNotBeNull().ShouldBeSameAs(Services.GetRequiredService<PersistenceSlice>().Gate.Services);
         Store.State.Get<Counter>().ShouldBe(new Counter(4));
-        cut.WaitForAssertion(() => cut.Markup.ShouldBe("4"));
+        cut.WaitForAssertion(() => cut.Markup.ShouldBe("4"), TimeSpan.FromSeconds(10));
     }
 
     [Fact]

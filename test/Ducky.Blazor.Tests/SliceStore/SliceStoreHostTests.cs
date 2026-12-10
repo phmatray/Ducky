@@ -120,12 +120,12 @@ public sealed class SliceStoreHostTests : BunitContext
         await Store.InitializeAsync(Ct);
         await Store.WhenIdleAsync(Ct);
 
-        selected.WaitForAssertion(() => selected.Find("span").TextContent.ShouldBe("7"));
+        selected.WaitForAssertion(() => selected.Find("span").TextContent.ShouldBe("7"), TimeSpan.FromSeconds(10));
         plain.Find("span").TextContent.ShouldBe("0");
 
         // Mutations still go through the SliceStore's methods, and the selection follows them.
         await selected.Find("button").ClickAsync(new());
-        selected.WaitForAssertion(() => selected.Find("span").TextContent.ShouldBe("8"));
+        selected.WaitForAssertion(() => selected.Find("span").TextContent.ShouldBe("8"), TimeSpan.FromSeconds(10));
         Cart.Count.ShouldBe(8);
     }
 

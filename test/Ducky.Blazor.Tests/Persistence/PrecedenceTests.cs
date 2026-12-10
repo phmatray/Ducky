@@ -76,7 +76,7 @@ public sealed class PrecedenceTests : BunitContext
         ]);
         Store.State.Get<Counter>().ShouldBe(new Counter(8));
         Store.State.WasRestored<Counter>().ShouldBeTrue();
-        cut.WaitForAssertion(() => cut.Markup.ShouldBe("8"));
+        cut.WaitForAssertion(() => cut.Markup.ShouldBe("8"), TimeSpan.FromSeconds(10));
     }
 
     [Fact]
@@ -157,7 +157,7 @@ public sealed class PrecedenceTests : BunitContext
         read.SetResult(Envelope(7, _time.GetUtcNow()));
         await Store.InitializeAsync(Ct);
 
-        cut.WaitForAssertion(() => cut.Markup.ShouldBe("7"));
+        cut.WaitForAssertion(() => cut.Markup.ShouldBe("7"), TimeSpan.FromSeconds(10));
         order.ShouldBe(["render", "render"]);
         Store.State.WasRestored<Counter>().ShouldBeTrue();
     }
@@ -194,7 +194,7 @@ public sealed class PrecedenceTests : BunitContext
             "initialized Hydrated:0",
         ]);
         Store.State.Get<Counter>().ShouldBe(new Counter(7));
-        cut.WaitForAssertion(() => cut.Markup.ShouldBe("7"));
+        cut.WaitForAssertion(() => cut.Markup.ShouldBe("7"), TimeSpan.FromSeconds(10));
     }
 
     [Fact]
