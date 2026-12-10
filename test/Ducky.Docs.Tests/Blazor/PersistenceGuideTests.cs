@@ -48,6 +48,7 @@ public sealed class PreferencesSlice : Slice<Preferences>
 [JsonSerializable(typeof(Core.UnionSliceGuideTests.App.Account))]
 [JsonSerializable(typeof(CatalogState))]
 [JsonSerializable(typeof(ForecastState))]
+[JsonSerializable(typeof(WatchGuideTests.ScanState))]
 [JsonSerializable(typeof(Reactive.Search))]
 [JsonSerializable(typeof(Reactive.Dashboard))]
 [JsonSerializable(typeof(IReadOnlyList<Reactive.OrderDetails>))]

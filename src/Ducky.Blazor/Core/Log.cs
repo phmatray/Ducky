@@ -4,6 +4,7 @@ namespace Ducky.Blazor;
 
 // Ducky.Blazor log events (SPEC §9): EventIds 2000-2999, types and keys only, never values. Assigned by SPEC §6.3 and §11
 // (the source of truth); M5-02 uses 2000, M5-03 (SubscriptionCore) 2001-2003, M6-02 2030-2033 (the envelope reader).
+// #368 takes 2004, not assigned by SPEC: a component's Watch callback, selector, comparer or re-render that failed (SPEC §11.1).
 // 2010 (a seed that is not an envelope) is NOT assigned by SPEC: M6-04 took it pending an owner note so §11.4 assigns it.
 // M6-06 uses 2022 (§11.4) and 2025, which SPEC does not assign either (the browser seed restore skipped after an abort or a dispose).
 // M6-05 uses 2014 and 2021 (§11.4) and takes, on the same terms, 2011 (the include predicate's Debug log, which §11.4
@@ -41,6 +42,9 @@ internal static partial class Log
 
     [LoggerMessage(EventId = 2003, Level = LogLevel.Warning, Message = "Requesting a component's re-render after a change failed; the next commit checks it again")]
     internal static partial void RenderRequestFailed(SafeLogger logger, Exception exception);
+
+    [LoggerMessage(EventId = 2004, Level = LogLevel.Warning, Message = "A component's Watch callback, its selector or comparer, or the re-render after it failed; later changes still call it back")]
+    internal static partial void WatchFailed(SafeLogger logger, Exception exception);
 
     [LoggerMessage(EventId = 2010, Level = LogLevel.Warning, Message = "The prerender seed is not a seed envelope; nothing was restored from it")]
     internal static partial void UnreadableSeed(SafeLogger logger, Exception? exception);

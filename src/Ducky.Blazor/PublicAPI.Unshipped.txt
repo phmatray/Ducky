@@ -31,6 +31,8 @@ Ducky.Blazor.DuckyComponent.DuckyComponent() -> void
 Ducky.Blazor.DuckyComponent.Select<T>(System.Func<Ducky.StateSnapshot!, T>! selector, System.Collections.Generic.IEqualityComparer<T>? comparer = null) -> Ducky.Selection<T>!
 Ducky.Blazor.DuckyComponent.Select<TState, T>(System.Func<TState!, T>! selector, System.Collections.Generic.IEqualityComparer<T>? comparer = null) -> Ducky.Selection<T>!
 Ducky.Blazor.DuckyComponent.Store.get -> Ducky.IStore!
+Ducky.Blazor.DuckyComponent.Watch<T>(System.Func<Ducky.StateSnapshot!, T>! selector, System.Func<T, T, System.Threading.Tasks.Task!>! onChange, System.Collections.Generic.IEqualityComparer<T>? comparer = null) -> Ducky.Selection<T>!
+Ducky.Blazor.DuckyComponent.Watch<TState, T>(System.Func<TState!, T>! selector, System.Func<T, T, System.Threading.Tasks.Task!>! onChange, System.Collections.Generic.IEqualityComparer<T>? comparer = null) -> Ducky.Selection<T>!
 Ducky.Blazor.DuckyComponent<TState>
 Ducky.Blazor.DuckyComponent<TState>.DuckyComponent() -> void
 Ducky.Blazor.DuckyComponent<TState>.State.get -> TState!
@@ -42,6 +44,8 @@ Ducky.Blazor.DuckyLayout.DuckyLayout() -> void
 Ducky.Blazor.DuckyLayout.Select<T>(System.Func<Ducky.StateSnapshot!, T>! selector, System.Collections.Generic.IEqualityComparer<T>? comparer = null) -> Ducky.Selection<T>!
 Ducky.Blazor.DuckyLayout.Select<TState, T>(System.Func<TState!, T>! selector, System.Collections.Generic.IEqualityComparer<T>? comparer = null) -> Ducky.Selection<T>!
 Ducky.Blazor.DuckyLayout.Store.get -> Ducky.IStore!
+Ducky.Blazor.DuckyLayout.Watch<T>(System.Func<Ducky.StateSnapshot!, T>! selector, System.Func<T, T, System.Threading.Tasks.Task!>! onChange, System.Collections.Generic.IEqualityComparer<T>? comparer = null) -> Ducky.Selection<T>!
+Ducky.Blazor.DuckyLayout.Watch<TState, T>(System.Func<TState!, T>! selector, System.Func<T, T, System.Threading.Tasks.Task!>! onChange, System.Collections.Generic.IEqualityComparer<T>? comparer = null) -> Ducky.Selection<T>!
 virtual Ducky.Blazor.DuckyComponent.Dispose(bool disposing) -> void
 virtual Ducky.Blazor.DuckyLayout.Dispose(bool disposing) -> void
 Ducky.Blazor.DuckyInitializer

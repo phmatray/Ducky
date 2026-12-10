@@ -12,6 +12,14 @@ Register it inside `AddDucky` with `AddBlazor()`. `Persist<T>()`, `Prerender<T>(
 
 Inherit `DuckyComponent` (or `DuckyComponent<TState>`, whose `State` is the whole slice, and `DuckyLayout` for layouts), call `Select(...)` in `OnInitialized`, and dispatch from event handlers with `Dispatch(...)`. A store change re-renders the component only when a selected value changed. `Select` after the first render throws (DUCKY352), and DUCKY009 catches a `Select` in markup. `<DuckySelect Selector="...">` renders a fragment from one selection, and `StoreSelectionExtensions.Select` serves a component that must keep another base class. Ducky components work without `AddBlazor()`.
 
+### Reacting to a change
+
+When a component must act on a change rather than only show it (read a list again, navigate, release a busy button), register `Watch(selector, onChange)` in `OnInitialized`, next to `Select`:
+
+[!code-csharp[](../../../test/Ducky.Docs.Tests/Blazor/WatchGuideTests.cs#watch)]
+
+`onChange(previous, current)` runs on the renderer, once per change by the comparer (the third, optional argument), starting from the value at registration. It never runs concurrently with itself: a change that arrives while it runs is checked again when it completes, with the latest value. The change alone does not re-render the component; it renders once after each callback completes, synchronous or asynchronous, like an event handler. `Watch` reads the selector once when you register it, so a selector that throws there throws from `OnInitialized`. A callback that throws is logged (EventId 2004) and later changes still call it. After the component or the returned selection is disposed, nothing is called. `Watch` after the first render throws (DUCKY352).
+
 ## The render-mode matrix
 
 | Host | Store | Browser storage (Local, Session) | Server storage (`IDistributedCache`) | Prerender seed | Cross-tab | DevTools |

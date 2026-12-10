@@ -540,6 +540,31 @@ public sealed class SubscriptionCoreTests
         renderer.Pending.ShouldBe(0);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Watch_RendererRefusesCompletion_SwallowedOrLogged(bool torn)
+    {
+        // Non-normative (#368). An async callback's completion is posted back with invokeAsync: a torn-down renderer
+        // (ObjectDisposedException) is swallowed without a log, any other refusal is logged (EventId 2004). No render.
+        await using var host = await Host.CreateAsync();
+        var renderer = new QueuedRenderer();
+        var gate = new TaskCompletionSource();
+        var failure = new InvalidOperationException("renderer unavailable");
+        var refuse = false;
+        using var core = host.Core(work => !refuse ? renderer.InvokeAsync(work) : torn ? throw new ObjectDisposedException("renderer") : throw failure);
+        using var watch = core.Watch(Count, (_, _) => gate.Task);
+
+        host.Store.Dispatch(new Increment());
+        await renderer.RunNextAsync(); // the check calls back; the callback's task is still running
+        refuse = true;
+        gate.SetResult(); // runs the completion inline, up to the refused invokeAsync
+
+        renderer.Pending.ShouldBe(0);
+        host.Renders.ShouldBe(0);
+        host.Logs().ShouldBe(torn ? [] : [(2004, LogLevel.Warning, Host.WatchFailedMessage, failure)]);
+    }
+
     private static int Count(StateSnapshot state) => state.Get<Counter>().Value;
 
     // A renderer that queues every work item until the test runs it, the posting shape of InvokeAsync.
@@ -583,6 +608,7 @@ public sealed class SubscriptionCoreTests
         public const string ScheduleFailedMessage = "Scheduling a component's change check on its renderer failed; the next commit schedules it again";
         public const string EvaluateFailedMessage = "A component's change check failed; the component re-renders so that its render surfaces the error";
         public const string RenderRequestFailedMessage = "Requesting a component's re-render after a change failed; the next commit checks it again";
+        public const string WatchFailedMessage = "A component's Watch callback, its selector or comparer, or the re-render after it failed; later changes still call it back";
 
         private readonly ServiceProvider _provider;
         private readonly AsyncServiceScope _scope;
