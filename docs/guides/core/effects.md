@@ -19,6 +19,7 @@ Effects are created by the store, with their constructor dependencies from DI, a
 [!code-csharp[](../../../test/Ducky.Docs.Tests/Core/EffectsGuideTests.cs#effect-register)]
 
 - Dispatch from an effect through its `context` (`context.Dispatch`, `context.DispatchAsync` or a generated helper on `context`), never through an injected `IStore`: the context knows which run is dispatching, so a superseded run's results are dropped (DUCKY008 warns on injecting `IStore` or `IDispatcher`).
+- `context.Dispatch` never blocks, so an async handler can call it as is: CA1849 and VSTHRD103, which pair it with `DispatchAsync`, are suppressed on it ([DUCKY033](../../diagnostics/DUCKY033.md)).
 - `context.State` is the latest snapshot on every read.
 - Honour the `cancellationToken`: it is cancelled when the run is superseded or the store is disposed.
 - A handler that throws dispatches `EffectFailed`; the store keeps running.

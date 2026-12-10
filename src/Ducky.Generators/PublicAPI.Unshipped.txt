@@ -37,3 +37,7 @@ Ducky.Generators.RegistrationCallAnalyzer
 Ducky.Generators.RegistrationCallAnalyzer.RegistrationCallAnalyzer() -> void
 override Ducky.Generators.RegistrationCallAnalyzer.Initialize(Microsoft.CodeAnalysis.Diagnostics.AnalysisContext! context) -> void
 override Ducky.Generators.RegistrationCallAnalyzer.SupportedDiagnostics.get -> System.Collections.Immutable.ImmutableArray<Microsoft.CodeAnalysis.DiagnosticDescriptor!>
+Ducky.Generators.DispatchSuppressor
+Ducky.Generators.DispatchSuppressor.DispatchSuppressor() -> void
+override Ducky.Generators.DispatchSuppressor.ReportSuppressions(Microsoft.CodeAnalysis.Diagnostics.SuppressionAnalysisContext context) -> void
+override Ducky.Generators.DispatchSuppressor.SupportedSuppressions.get -> System.Collections.Immutable.ImmutableArray<Microsoft.CodeAnalysis.SuppressionDescriptor!>
