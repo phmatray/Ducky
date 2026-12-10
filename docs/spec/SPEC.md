@@ -1574,7 +1574,8 @@ public sealed class SliceTest<TState> where TState : class
     public void Then(TState expected);                       // Equals comparison; the message shows both values
     public void Then(Action<TState> assert);
     public void ThenUnchanged();                             // ReferenceEquals to the given state
-}   // runs on a real store (TestStore): Given seeds through Restore, When dispatches each action with Dispatch (reduced inline,
+}   // runs on a real store (TestStore): Given seeds through Restore, each When appends its actions
+    // (When(a).When(b) is When(a, b)) and Then dispatches each one with Dispatch (reduced inline,
     // §6.7: the store's only middleware is the synchronous recording one), and each Then throws DuckyAssertionException
     // when an action given to When is missing from Processed (SliceTest_ActionMissingFromProcessed_Throws)
 
