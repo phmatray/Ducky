@@ -2,8 +2,11 @@
 # The squash commit takes the PR title, so the title must be a Conventional Commit (git-cliff builds the changelog).
 name: pr-title
 
+# pull_request, not pull_request_target: since 2026-12-02 every pull_request_target run of this workflow ends in
+# startup_failure with no job, which blocks every PR on the required pr-title check. Reading the title needs no secret
+# and only a read token, which pull_request gives, also for a fork.
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, edited, synchronize, reopened]
     branches: [v2, main]
 
