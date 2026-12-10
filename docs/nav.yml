@@ -38,6 +38,7 @@ sections:
     groups:
       - pages:
           - guides/blazor/render-modes.md
+          - guides/blazor/server-sources.md
           - guides/blazor/persistence.md
           - guides/blazor/prerender.md
           - guides/blazor/static-ssr.md

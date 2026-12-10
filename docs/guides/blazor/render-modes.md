@@ -31,13 +31,13 @@ When a component must act on a change rather than only show it (read a list agai
 | Interactive WebAssembly | one per app | as WebAssembly standalone | not used (restored from the seed only when the slice is also `Prerender<T>`) | taken at init, or at the first Ducky component | yes | yes |
 | Interactive Auto | one circuit store and one WebAssembly store, both live in one document after an enhanced navigation | both use the same keys, and each write reaches the other store | circuit side as Interactive Server; WebAssembly side not used | whichever side starts | yes, and between the two stores | yes |
 
-On the server the store is scoped to the circuit or the request. Code that runs in another DI scope (an `IHttpClientFactory` `DelegatingHandler`, a hosted service, a SignalR hub) resolves a different, empty store; reach the circuit's services through a circuit accessor.
+On the server the store is scoped to the circuit or the request. Code that runs in another DI scope (an `IHttpClientFactory` `DelegatingHandler`, a hosted service, a SignalR hub) resolves a different, empty store. To feed every circuit from the server, publish to a `StateSource<TState>` ([Feeding circuits from the server](server-sources.md)).
 
 In the browser the store starts from a hosted service that `AddDucky` registers (`BlazorOptions.InitializeOnStart`, on by default), so a WebAssembly app needs no `<DuckyInitializer>`; the [prerender guide](prerender.md) says when it is still needed.
 
 In the browser there is one store per app, and its effects resolve scoped services from the store's own scope, so a scoped service injected into an effect (the template's scoped `HttpClient`, for example) is a different instance from the one components get.
 
-A circuit that .NET 10 pauses and resumes is a fresh store: its `Prerender<T>` slices come back from the pause state, its persisted slices from storage, and every other slice starts from its initial state. [Circuit pause and resume](prerender.md#circuit-pause-and-resume) says which one wins for a slice that is both, and when a change not yet written survives the pause.
+A circuit that .NET pauses and resumes is a fresh store: its `Prerender<T>` slices come back from the pause state, its persisted slices from storage, and every other slice starts from its initial state. [Circuit pause and resume](prerender.md#circuit-pause-and-resume) says which one wins for a slice that is both, and when a change not yet written survives the pause.
 
 ## One load rule in every mode
 

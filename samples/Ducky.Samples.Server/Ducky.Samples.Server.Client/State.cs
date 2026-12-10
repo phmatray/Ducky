@@ -4,6 +4,22 @@ namespace Ducky.Samples.Server.Client;
 
 // Keys are explicit: the E2E specs read localStorage, sessionStorage and the cache under {KeyPrefix}:{scope?}:{key}.
 
+/// <summary>
+/// The server's pulse, published by the server-only <c>PulseService</c> through a <c>StateSource&lt;PulseState&gt;</c>: every
+/// circuit's store receives the same instance (SPEC §5.11). The WASM store never receives one and keeps the initial state.
+/// </summary>
+public sealed record PulseState(int Beat, DateTimeOffset At);
+
+/// <summary>Holds the server's pulse. It declares no reducer: the built-in one replaces the state with each published value.</summary>
+public sealed class PulseSlice : Slice<PulseState>
+{
+    /// <inheritdoc />
+    public override string Key => "pulse";
+
+    /// <inheritdoc />
+    protected override PulseState Initial => new(0, default);
+}
+
 /// <summary>Local storage, synced across tabs and across the circuit and WASM stores of one document.</summary>
 public sealed record CounterState(int Value);
 
@@ -148,6 +164,7 @@ public sealed class ApiCallsSlice : Slice<ApiCallsState>
 
 /// <summary>Persistence, the prerender seed and DevTools serialize through this context (trim- and AOT-safe).</summary>
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
+[JsonSerializable(typeof(PulseState))]
 [JsonSerializable(typeof(CounterState))]
 [JsonSerializable(typeof(DraftState))]
 [JsonSerializable(typeof(PreferencesState))]

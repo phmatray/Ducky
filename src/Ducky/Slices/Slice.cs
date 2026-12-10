@@ -100,7 +100,12 @@ public abstract class Slice<TState> : Slice
         Register(typeof(TAction), (state, _) => reducer(state));
     }
 
-    internal override void Freeze() => _frozen = _handlers.ToFrozenDictionary();
+    // A StateSource of TState replaces the state (SPEC §5.11), unless the slice registered its own reducer for it.
+    internal override void Freeze()
+    {
+        _handlers.TryAdd(typeof(SourcePublished<TState>), static (_, action) => ((SourcePublished<TState>)action).Value);
+        _frozen = _handlers.ToFrozenDictionary();
+    }
 
     internal override bool CanHandle(Type actionType) => _frozen!.ContainsKey(actionType);
 

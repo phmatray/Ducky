@@ -29,6 +29,9 @@ public abstract partial class Middleware : IAsyncDisposable
     /// <exception cref="InvalidOperationException">The store has not attached itself yet (in the constructor).</exception>
     protected TimeSpan DisposeTimeout => Attached.Dispatcher.DisposeTimeout;
 
+    // The store's dispatcher, for the core's own middleware (SourceFeed).
+    internal Dispatcher StoreDispatcher => Attached.Dispatcher;
+
     private DuckyStore Attached => _store
         ?? throw new InvalidOperationException("The store attaches Store and DisposeTimeout after the constructor returns; use them from InitializeAsync or a hook.");
 
