@@ -28,7 +28,7 @@ public sealed class DuckyInitializerTests : BunitContext
 
         // The component's own continuation of the init task renders ChildContent on the renderer, ordered after this
         // await by nothing: wait for it (progress-based) rather than assume it ran first.
-        cut.WaitForAssertion(() => cut.Markup.ShouldBe("ready"));
+        cut.WaitForAssertion(() => cut.Markup.ShouldBe("ready"), TimeSpan.FromSeconds(10)); // the 1 s default fails on a saturated runner (#279)
     }
 
     [Fact]

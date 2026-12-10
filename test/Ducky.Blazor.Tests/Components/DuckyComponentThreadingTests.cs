@@ -46,9 +46,9 @@ public sealed class DuckyComponentThreadingTests : BunitContext
         var renders = badge.RenderCount;
 
         buttons.Find("#sync").Click();
-        badge.WaitForAssertion(() => badge.Markup.ShouldBe("1"));
+        badge.WaitForAssertion(() => badge.Markup.ShouldBe("1"), TimeSpan.FromSeconds(10));
         buttons.Find("#sync").Click();
-        badge.WaitForAssertion(() => badge.Markup.ShouldBe("2"));
+        badge.WaitForAssertion(() => badge.Markup.ShouldBe("2"), TimeSpan.FromSeconds(10));
 
         badge.RenderCount.ShouldBe(renders + 2);
     }
