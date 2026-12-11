@@ -37,13 +37,16 @@ public sealed class SliceTest<TState>
         return this;
     }
 
-    /// <summary>Sets the actions to dispatch, in order.</summary>
+    /// <summary>
+    /// Appends actions to dispatch, in order, after those of any earlier <c>When</c>: <c>When(a).When(b)</c> dispatches
+    /// <c>a</c> then <c>b</c>, like <c>When(a, b)</c>.
+    /// </summary>
     /// <param name="actions">The actions.</param>
     /// <returns>This test.</returns>
     public SliceTest<TState> When(params object[] actions)
     {
         ArgumentNullException.ThrowIfNull(actions);
-        _actions = [.. actions];
+        _actions = [.. _actions, .. actions];
         return this;
     }
 

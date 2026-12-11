@@ -35,6 +35,14 @@ public sealed class SliceTestTests
         mismatch.Message.ShouldContain("Tally { Value = 5 }");
     }
 
+    // Each When appends its actions (#367): When(a).When(b) dispatches a then b, like When(a, b).
+    [Fact]
+    public void When_Twice_AppendsActions()
+    {
+        SliceTest.For<TallySlice, Tally>().When(new Add(1)).When(new Add(2)).Then(new Tally(3));
+        SliceTest.For<TallySlice, Tally>().Given(new Tally(3)).When(new Add(2)).When(new Keep(), new Add(1)).Then(new Tally(6));
+    }
+
     // A Dispatch that is not reduced inline (here init never completes, §6.7) leaves its action out of Processed: every
     // Then reports it instead of asserting on a state that never saw the action.
     [Fact]

@@ -12,7 +12,7 @@ dotnet add package Ducky.Testing
 
 [!code-csharp[](../../../test/Ducky.Docs.Tests/Core/TestingGuideTests.cs#testing-slice)]
 
-`Then(expected)` compares with `Equals`, `Then(state => ...)` runs your own assertions, and `ThenUnchanged()` checks that the reducers returned the same reference.
+Each `When` appends its actions, so `.When(a).When(b)` dispatches `a` then `b`, like `.When(a, b)`. `Then(expected)` compares with `Equals`, `Then(state => ...)` runs your own assertions, and `ThenUnchanged()` checks that the reducers returned the same reference.
 
 ## Effects
 
