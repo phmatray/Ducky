@@ -13,17 +13,9 @@ internal sealed partial class Dispatcher
         }
 
         var type = p.Action.GetType();
-        if (effects.ContainsKey(type))
+        if (effects.ContainsKey(type) || SliceHandles(type))
         {
             return;
-        }
-
-        foreach (var slice in registry.Slices) // a loop, not Array.Exists: no closure allocation on the drainer hot path
-        {
-            if (slice.CanHandle(type))
-            {
-                return;
-            }
         }
 
         if (throwOnUnhandledAction)
@@ -34,5 +26,24 @@ internal sealed partial class Dispatcher
         {
             Log.UnhandledAction(logger, type); // the generated method checks IsEnabled(Debug) first
         }
+    }
+
+    // Whether an effect or a slice handles `type`: the store dispatches SliceSelected<TState> only then (Ducky#366), so a
+    // store that does not listen sees no new action. A store whose effects were never built (disposed first, or DUCKY353)
+    // dispatches nothing.
+    internal bool Handles(Type type) =>
+        _materialized.IsValueCreated && (_materialized.Value.Effects.ContainsKey(type) || SliceHandles(type));
+
+    private bool SliceHandles(Type type)
+    {
+        foreach (var slice in registry.Slices) // a loop, not Array.Exists: no closure allocation on the drainer hot path
+        {
+            if (slice.CanHandle(type))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

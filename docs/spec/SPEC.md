@@ -423,6 +423,7 @@ public sealed class EffectContext : IDispatcher              // generated dispat
     public StateSnapshot State { get; }                      // live: each read returns the latest snapshot
     public ActionContext Trigger { get; }
     public TimeProvider Time { get; }
+    public bool IsSelected<TState>() where TState : class;   // a slice-typed selection of TState is open (§6.8); DUCKY350 if no slice has TState
     public void Dispatch(object action);                     // Origin.Effect; ignored with Debug log once the store's disposal began;
                                                              // on a live store, dropped (Debug log, counted) if this run is superseded
     public Task<DispatchResult> DispatchAsync(object action);// Disposed, or Dropped, in the same cases (§6.6)
@@ -485,6 +486,7 @@ The store creates, owns and disposes middleware, effects and reactive effects (s
 
 ```csharp
 public sealed record StoreInitialized;
+public sealed record SliceSelected<TState> where TState : class;  // Origin.System, when the first slice-typed selection of TState opens (§6.8)
 public sealed record ReducerFailed(string ActionType, string? SliceKey, Exception Exception);
 public sealed record EffectFailed(string EffectType, string ActionType, Exception Exception);
 public sealed class DispatchLoopException : Exception { public string ActionType { get; } public int Depth { get; } }
@@ -815,6 +817,7 @@ The drainer never awaits. Effects return to the drainer at their first real `awa
   - After each changed commit (step 10), the drainer computes `next = selector(snapshot)`. If it can CAS `last` from `Unset` to `next`, it stops there without calling `onChange`. Otherwise, if `!comparer.Equals(last, next)`, it sets `last = next` and calls `onChange(next)`. A commit racing the registration is therefore never lost: either the drainer saw the subscription and installed or compared, or step 3 read the committed snapshot (`Select_ConcurrentWithCommit_NoLostOnChange`, CsCheck `SampleParallel`). With `onChange == null`, nothing is evaluated on the drainer. The selector, the comparer and `onChange` run together inside the subscription's own try/catch: a throw from any of them (`s.Get<X>().Items[0]` on an empty list) is logged, leaves `last` unchanged and keeps the subscription (INV-09).
   - Both CAS outcomes are also reached deterministically, for coverage (§17.1), through the store's internal interleaving hook `AfterSubscribeHook` (an instance `Action?`, invoked between steps 2 and 3, null in production, set only by Ducky.Tests through `InternalsVisibleTo`). The test dispatches from inside the hook on the same thread, which becomes the drainer: the drainer installs `last` from `Unset`, and the registering thread's step-3 CAS then fails (`Select_CommitBetweenAddAndRead_InstalledByDrainer`).
   - `Selection.Value` evaluates `selector(store.State)` on each read (evaluate-on-read).
+- Slice-typed selections (Ducky#366): a `StoreExtensions.Select<TState,T>` selection, and through it a Blazor component's `Select<TState,T>`, `Watch<TState,T>` and `DuckyComponent<TState>` (§11.1), counts on the `TState` slice of `IStore.Slices` until it (or its component) is disposed; a snapshot selector names no slice and is not counted. `EffectContext.IsSelected<TState>()` reads that count. When it goes from 0 to 1 the store dispatches `SliceSelected<TState>` with `Origin.System`, only if an effect or a slice handles that type (so a store that ignores it processes no new action) and only once its effects were built (a store disposed before its first use dispatches nothing). Found through `IStore.Slices`, so a wrapping store (`TestStore`) counts on its inner store's slices.
 - `StoreExtensions.Select<TState,T>` skips the projector when the `TState` slot is `ReferenceEquals` to the previous one. Its cache is read by `Selection.Value` on the renderer and by the drainer concurrently, so it is one immutable `Entry(slot, result)` swapped with `Volatile.Write`, exactly as in §6.9: the slot and the result always come from the same entry.
 - ponytail: every live subscription with an `onChange` re-runs its selector on every changed commit, which is O(subscribers). Index subscriptions by slice key if profiling shows a need.
 

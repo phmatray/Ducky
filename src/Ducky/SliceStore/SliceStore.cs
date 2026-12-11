@@ -34,7 +34,11 @@ public abstract class SliceStore<TState> : Slice<TState>
 
     private DuckyStore Store => _store ?? throw new DuckyConfigurationException([DuckyErrors.SliceStoreNotAttached(GetType())]);
 
-    internal override void Attach(DuckyStore store) => _store = store;
+    internal override void Attach(DuckyStore store)
+    {
+        base.Attach(store);
+        _store = store;
+    }
 
     /// <summary>
     /// Dispatches a change through the store's full pipeline, with the action type <c>{Key}/{name}</c>. The mutator runs

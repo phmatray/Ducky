@@ -30,7 +30,7 @@ public abstract class DuckyLayout : LayoutComponentBase, IHandleAfterRender, IDi
         where TState : class
     {
         ArgumentNullException.ThrowIfNull(selector);
-        return Select(state => selector(state.Get<TState>()), comparer);
+        return _selections.OfSlice(Store, selector, Select(state => selector(state.Get<TState>()), comparer));
     }
 
     /// <inheritdoc cref="DuckyComponent.Watch{T}(Func{StateSnapshot, T}, Func{T, T, Task}, IEqualityComparer{T})"/>
@@ -42,7 +42,7 @@ public abstract class DuckyLayout : LayoutComponentBase, IHandleAfterRender, IDi
         where TState : class
     {
         ArgumentNullException.ThrowIfNull(selector);
-        return Watch(state => selector(state.Get<TState>()), onChange, comparer);
+        return _selections.OfSlice(Store, selector, Watch(state => selector(state.Get<TState>()), onChange, comparer));
     }
 
 #pragma warning restore RS0026

@@ -9,6 +9,7 @@ namespace Ducky.Blazor;
 internal sealed class ComponentSelections
 {
     private SubscriptionCore? _core;
+    private List<IDisposable>? _slices;
     private bool _rendered;
 
     public Selection<T> Select<T>(
@@ -49,7 +50,28 @@ internal sealed class ComponentSelections
         return first;
     }
 
-    public void Dispose() => _core?.Dispose();
+    /// <summary>
+    /// Makes a slice-typed selection a selection of its slice too (Ducky#366), through the core's slice-typed
+    /// <see cref="StoreExtensions.Select{TState, T}"/>, which counts it until disposed: disposing the returned selection or
+    /// the component releases it. That selection has no change callback, so its selector never runs.
+    /// </summary>
+    public Selection<T> OfSlice<TState, T>(IStore store, Func<TState, T> selector, Selection<T> selection)
+        where TState : class
+    {
+        var slice = store.Select(selector);
+        (_slices ??= []).Add(slice);
+        return Selection<T>.Create(() => selection.Value, onDispose: () =>
+        {
+            selection.Dispose();
+            slice.Dispose();
+        });
+    }
+
+    public void Dispose()
+    {
+        _core?.Dispose();
+        _slices?.ForEach(static slice => slice.Dispose());
+    }
 
     private SubscriptionCore Core(
         object component,

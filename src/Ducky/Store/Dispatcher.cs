@@ -38,6 +38,8 @@ internal sealed partial class Dispatcher(
 
     internal StateSnapshot State => Volatile.Read(ref _snapshot);
 
+    internal Registry Registry => registry;
+
     // The last drain's exit: created when a drain starts, completed when it releases (null before the first drain).
     internal Task? DrainExited
     {
