@@ -1058,6 +1058,9 @@ public abstract class DuckyComponent : ComponentBase, IHandleAfterRender, IDispo
     [Inject] protected IStore Store { get; private set; }
     protected Selection<T> Select<T>(Func<StateSnapshot, T> selector, IEqualityComparer<T>? comparer = null);
     protected Selection<T> Select<TState, T>(Func<TState, T> selector, IEqualityComparer<T>? comparer = null) where TState : class;
+    protected Selection<T> Watch<T>(Func<StateSnapshot, T> selector, Func<T, T, Task> onChange, IEqualityComparer<T>? comparer = null); // and Watch<TState, T>:
+                                                                      // onChange(previous, current) on the renderer once per change, never concurrently
+                                                                      // with itself (coalesced to the latest); one render after each completed callback (#368)
     protected void Dispatch(object action);
     protected Task<DispatchResult> DispatchAsync(object action);
     public void Dispose();                                                            // idempotent

@@ -22,13 +22,23 @@ internal sealed class ComponentSelections
         IEqualityComparer<T>? comparer)
     {
         ArgumentNullException.ThrowIfNull(selector);
-        if (_rendered)
-        {
-            throw new InvalidOperationException(BlazorErrors.Format(BlazorErrors.SelectAfterFirstRender(component.GetType())));
-        }
+        return Core(component, store, services, renderer, invokeAsync, stateHasChanged).Select(selector, comparer);
+    }
 
-        _core ??= SubscriptionCore.Create(store, services, renderer, invokeAsync, stateHasChanged);
-        return _core.Select(selector, comparer);
+    public Selection<T> Watch<T>(
+        object component,
+        IStore store,
+        IServiceProvider services,
+        Func<RendererInfo> renderer,
+        Func<Func<Task>, Task> invokeAsync,
+        Action stateHasChanged,
+        Func<StateSnapshot, T> selector,
+        Func<T, T, Task> onChange,
+        IEqualityComparer<T>? comparer)
+    {
+        ArgumentNullException.ThrowIfNull(selector);
+        ArgumentNullException.ThrowIfNull(onChange);
+        return Core(component, store, services, renderer, invokeAsync, stateHasChanged).Watch(selector, onChange, comparer);
     }
 
     /// <summary>Runs in the after-render hook: closes registration; returns whether this is the first render.</summary>
@@ -40,4 +50,20 @@ internal sealed class ComponentSelections
     }
 
     public void Dispose() => _core?.Dispose();
+
+    private SubscriptionCore Core(
+        object component,
+        IStore store,
+        IServiceProvider services,
+        Func<RendererInfo> renderer,
+        Func<Func<Task>, Task> invokeAsync,
+        Action stateHasChanged)
+    {
+        if (_rendered)
+        {
+            throw new InvalidOperationException(BlazorErrors.Format(BlazorErrors.SelectAfterFirstRender(component.GetType())));
+        }
+
+        return _core ??= SubscriptionCore.Create(store, services, renderer, invokeAsync, stateHasChanged);
+    }
 }

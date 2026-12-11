@@ -24,6 +24,7 @@ internal sealed class SubscriptionCore(IStore store, Func<Func<Task>, Task> invo
 
     // Renderer-only: Select (registration), each check's baseline (render reads and Evaluate) and Dispose.
     private readonly List<Func<StateSnapshot, bool>> _checks = [];
+    private readonly List<Func<StateSnapshot, bool>> _watches = [];
     private Selection<StateSnapshot>? _subscription;
     private volatile bool _disposed;
     private int _scheduled;
@@ -56,7 +57,7 @@ internal sealed class SubscriptionCore(IStore store, Func<Func<Task>, Task> invo
     public Selection<T> Select<T>(Func<StateSnapshot, T> selector, IEqualityComparer<T>? comparer = null)
     {
         comparer ??= EqualityComparer<T>.Default;
-        _subscription ??= store.Select<StateSnapshot>(static s => s, _ => OnCommit(), ReferenceEqualityComparer.Instance);
+        Subscribe();
         T observed = default!;
         Func<StateSnapshot, bool> changed = state =>
         {
@@ -69,12 +70,130 @@ internal sealed class SubscriptionCore(IStore store, Func<Func<Task>, Task> invo
         return Selection<T>.Create(() => selector(store.State), value => observed = value, () => _checks.Remove(changed));
     }
 
+    /// <summary>
+    /// Registers a watch: after a commit, <see cref="Evaluate"/> calls <paramref name="onChange"/> on the renderer with the
+    /// value last passed as current (at first, the value at registration) and the new one, when they differ. A watch never
+    /// requests a render for the change itself, only once its callback's task completed, like an EventCallback (a
+    /// synchronous one joins the commit's render); a change that arrives while that task runs is checked again when it
+    /// completes, against the then current state.
+    /// </summary>
+    public Selection<T> Watch<T>(Func<StateSnapshot, T> selector, Func<T, T, Task> onChange, IEqualityComparer<T>? comparer = null)
+    {
+        comparer ??= EqualityComparer<T>.Default;
+        Subscribe();
+        var observed = selector(store.State);
+        var running = false;
+        var stopped = false;
+        Func<StateSnapshot, bool> check = null!;
+        check = state =>
+        {
+            if (running || stopped)
+            {
+                return false;
+            }
+
+            try
+            {
+                var value = selector(state);
+                if (comparer.Equals(observed, value))
+                {
+                    return false;
+                }
+
+                var previous = observed;
+                observed = value;
+                running = true;
+                var task = CallAsync(onChange, previous, value);
+                if (task.IsCompleted)
+                {
+                    running = false;
+                    Observe(task);
+                    return true;
+                }
+                else
+                {
+                    _ = CompleteAsync(task, () =>
+                    {
+                        running = false;
+                        Observe(task);
+                        if (!stopped && !_disposed)
+                        {
+                            _ = check(store.State);
+                            stateHasChanged();
+                        }
+                    });
+                    return false;
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.WatchFailed(_logger, ex);
+                return false;
+            }
+        };
+        _watches.Add(check);
+        return Selection<T>.Create(() => selector(store.State), onDispose: () =>
+        {
+            stopped = true;
+            _watches.Remove(check);
+        });
+    }
+
     /// <summary>Idempotent: disposes the store subscription; a pending <see cref="Evaluate"/> then renders nothing.</summary>
     public void Dispose()
     {
         _disposed = true;
         _subscription?.Dispose();
     }
+
+    // A synchronous throw becomes a faulted task, so every callback outcome is observed in one place.
+    private static Task CallAsync<T>(Func<T, T, Task> onChange, T previous, T current)
+    {
+        try
+        {
+            return onChange(previous, current);
+        }
+        catch (Exception ex)
+        {
+            return Task.FromException(ex);
+        }
+    }
+
+    // A cancelled callback is not a failure.
+    private void Observe(Task task)
+    {
+        if (task.IsFaulted)
+        {
+            Log.WatchFailed(_logger, task.Exception.InnerException!);
+        }
+    }
+
+    // Off the renderer until completed is posted back to it. A torn-down renderer will render nothing again.
+    private async Task CompleteAsync(Task task, Action completed)
+    {
+#pragma warning disable VSTHRD003 // justification: the user callback's task, awaited off the renderer and never blocked on; its outcome is observed on the renderer
+        await task.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+#pragma warning restore VSTHRD003
+        try
+        {
+            await invokeAsync(() =>
+            {
+                completed();
+                return Task.CompletedTask;
+            }).ConfigureAwait(ConfigureAwaitOptions.None);
+        }
+        catch (ObjectDisposedException)
+        {
+            // The renderer is torn down: nothing will render this component again.
+        }
+        catch (Exception ex)
+        {
+            Log.WatchFailed(_logger, ex);
+        }
+    }
+
+    private void Subscribe() =>
+        _subscription ??= store.Select<StateSnapshot>(static s => s, _ => OnCommit(), ReferenceEqualityComparer.Instance);
 
     // Runs ExecutionContext.Capture on a new thread, started by start without flow (UnsafeStart), so the thread has no
     // context and Capture returns the empty one. Null when the platform can't start a thread.
@@ -164,9 +283,15 @@ internal sealed class SubscriptionCore(IStore store, Func<Func<Task>, Task> invo
         try
         {
             (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture) = (_culture, _uiCulture);
-            if (!_disposed && Changed())
+            if (!_disposed)
             {
-                stateHasChanged();
+                var state = store.State;
+                var changed = Changed(state);
+                changed |= RunWatches(state);
+                if (changed)
+                {
+                    stateHasChanged();
+                }
             }
         }
         catch (Exception ex)
@@ -182,9 +307,8 @@ internal sealed class SubscriptionCore(IStore store, Func<Func<Task>, Task> invo
 
     // Every check runs against one snapshot, so each baseline moves. A throwing selector or comparer counts as changed:
     // the render then reads it again and surfaces the exception through the component's error path.
-    private bool Changed()
+    private bool Changed(StateSnapshot state)
     {
-        var state = store.State;
         var changed = false;
         foreach (var check in _checks)
         {
@@ -200,5 +324,19 @@ internal sealed class SubscriptionCore(IStore store, Func<Func<Task>, Task> invo
         }
 
         return changed;
+    }
+
+    // After the render checks and before the render they request; returns whether a callback completed synchronously, so
+    // that one render shows its work. Over a copy: a callback may dispose a watch, its own or another one (which its
+    // stopped flag then skips).
+    private bool RunWatches(StateSnapshot state)
+    {
+        var completed = false;
+        foreach (var watch in _watches.ToArray())
+        {
+            completed |= watch(state);
+        }
+
+        return completed;
     }
 }

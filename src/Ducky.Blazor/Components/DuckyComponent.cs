@@ -24,7 +24,7 @@ public abstract class DuckyComponent : ComponentBase, IHandleAfterRender, IDispo
     [Inject]
     private IServiceProvider Services { get; set; } = null!;
 
-#pragma warning disable RS0026 // justification: SPEC §11.1 fixes both Select overloads, each with an optional comparer
+#pragma warning disable RS0026 // justification: SPEC §11.1 fixes both Select and both Watch overloads, each with an optional comparer
     /// <summary>
     /// Registers a selection. Its <see cref="Selection{T}.Value"/> evaluates on read, so a selector may read parameters and
     /// fields. Call it before the first render (in <c>OnInitialized</c>).
@@ -57,6 +57,55 @@ public abstract class DuckyComponent : ComponentBase, IHandleAfterRender, IDispo
     {
         ArgumentNullException.ThrowIfNull(selector);
         return Select(state => selector(state.Get<TState>()), comparer);
+    }
+
+    /// <summary>
+    /// Registers a watch: <paramref name="onChange"/> runs on the component's renderer when the selected value changes, with
+    /// the value it last received as current (at first, the value at registration) and the new value. Call it before the
+    /// first render (in <c>OnInitialized</c>), like <see cref="Select{T}(Func{StateSnapshot, T}, IEqualityComparer{T})"/>.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The callback runs once per change, never for an equal value, and never concurrently with itself: a change that
+    /// arrives while its task runs is checked when that task completes, against the then current state, so intermediate
+    /// values may be skipped. A change does not re-render the component by itself; the component renders once after each
+    /// callback completes, synchronously or asynchronously, like an <see cref="EventCallback"/> (a synchronous callback
+    /// shares one render with the selections that changed in the same commit).
+    /// </para>
+    /// <para>
+    /// A callback, selector or comparer that throws is logged and does not stop later changes. After
+    /// <see cref="Dispose()"/>, or after the returned selection is disposed, no callback runs. Reading the selection's
+    /// <see cref="Selection{T}.Value"/> evaluates the selector and affects neither the watch nor the re-render check.
+    /// </para>
+    /// <para>
+    /// Registration evaluates the selector once, at once, for the first previous value: a selector that throws there
+    /// throws from the registering call (<c>OnInitialized</c>).
+    /// </para>
+    /// </remarks>
+    /// <typeparam name="T">The selected value's type.</typeparam>
+    /// <param name="selector">Projects a snapshot to the value; must be pure.</param>
+    /// <param name="onChange">Called with the previous and the current value.</param>
+    /// <param name="comparer">Decides whether the value changed; <see cref="EqualityComparer{T}.Default"/> when null.</param>
+    /// <returns>The selection; dispose it to stop the watch.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="selector"/> or <paramref name="onChange"/> is null.</exception>
+    /// <exception cref="InvalidOperationException">DUCKY352: called after the component's first render.</exception>
+    protected Selection<T> Watch<T>(Func<StateSnapshot, T> selector, Func<T, T, Task> onChange, IEqualityComparer<T>? comparer = null) =>
+        _selections.Watch(this, Store, Services, () => RendererInfo, InvokeAsync, StateHasChanged, selector, onChange, comparer);
+
+    /// <summary>Registers a watch over one slice's state; see <see cref="Watch{T}(Func{StateSnapshot, T}, Func{T, T, Task}, IEqualityComparer{T})"/>.</summary>
+    /// <typeparam name="TState">The slice's state type.</typeparam>
+    /// <typeparam name="T">The selected value's type.</typeparam>
+    /// <param name="selector">Projects the slice's state to the value; must be pure.</param>
+    /// <param name="onChange">Called with the previous and the current value.</param>
+    /// <param name="comparer">Decides whether the value changed; <see cref="EqualityComparer{T}.Default"/> when null.</param>
+    /// <returns>The selection; dispose it to stop the watch.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="selector"/> or <paramref name="onChange"/> is null.</exception>
+    /// <exception cref="InvalidOperationException">DUCKY352: called after the component's first render.</exception>
+    protected Selection<T> Watch<TState, T>(Func<TState, T> selector, Func<T, T, Task> onChange, IEqualityComparer<T>? comparer = null)
+        where TState : class
+    {
+        ArgumentNullException.ThrowIfNull(selector);
+        return Watch(state => selector(state.Get<TState>()), onChange, comparer);
     }
 
 #pragma warning restore RS0026

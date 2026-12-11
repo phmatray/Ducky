@@ -20,7 +20,7 @@ public abstract class DuckyLayout : LayoutComponentBase, IHandleAfterRender, IDi
     [Inject]
     private IServiceProvider Services { get; set; } = null!;
 
-#pragma warning disable RS0026 // justification: SPEC §11.1 fixes both Select overloads, each with an optional comparer
+#pragma warning disable RS0026 // justification: SPEC §11.1 fixes both Select and both Watch overloads, each with an optional comparer
     /// <inheritdoc cref="DuckyComponent.Select{T}(Func{StateSnapshot, T}, IEqualityComparer{T})"/>
     protected Selection<T> Select<T>(Func<StateSnapshot, T> selector, IEqualityComparer<T>? comparer = null) =>
         _selections.Select(this, Store, Services, () => RendererInfo, InvokeAsync, StateHasChanged, selector, comparer);
@@ -31,6 +31,18 @@ public abstract class DuckyLayout : LayoutComponentBase, IHandleAfterRender, IDi
     {
         ArgumentNullException.ThrowIfNull(selector);
         return Select(state => selector(state.Get<TState>()), comparer);
+    }
+
+    /// <inheritdoc cref="DuckyComponent.Watch{T}(Func{StateSnapshot, T}, Func{T, T, Task}, IEqualityComparer{T})"/>
+    protected Selection<T> Watch<T>(Func<StateSnapshot, T> selector, Func<T, T, Task> onChange, IEqualityComparer<T>? comparer = null) =>
+        _selections.Watch(this, Store, Services, () => RendererInfo, InvokeAsync, StateHasChanged, selector, onChange, comparer);
+
+    /// <inheritdoc cref="DuckyComponent.Watch{TState, T}(Func{TState, T}, Func{T, T, Task}, IEqualityComparer{T})"/>
+    protected Selection<T> Watch<TState, T>(Func<TState, T> selector, Func<T, T, Task> onChange, IEqualityComparer<T>? comparer = null)
+        where TState : class
+    {
+        ArgumentNullException.ThrowIfNull(selector);
+        return Watch(state => selector(state.Get<TState>()), onChange, comparer);
     }
 
 #pragma warning restore RS0026
