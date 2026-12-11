@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
+using System.Threading;
 using Ducky.Shared.Generators;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -16,7 +17,9 @@ namespace Ducky.Draft.Generators;
 /// members travel beside the model (<see cref="Create"/>), in their own pipeline step. <see cref="NewDraft"/> and
 /// <see cref="NewCreateDraft"/> are true when the generated member hides an accessible non-generic inherited one
 /// (<c>new</c>), the generated one of a draftable base in this compilation included. The other members are filled in
-/// either way.
+/// either way. A DUCKY101 that only <c>partial</c> would fix (a record class, not file-local) and a DUCKY102 carry the
+/// declarations that lack it in <see cref="Partial"/> (outermost first), their additional locations for the Ducky.CodeFixes
+/// fix (#336).
 /// </summary>
 internal sealed record DraftModel(
     string TypeName,
@@ -30,7 +33,8 @@ internal sealed record DraftModel(
     EquatableArray<string> DiagnosticIds,
     DiagnosticDescriptor? Error,
     string? ErrorArgument,
-    Location? Location)
+    Location? Location,
+    EquatableArray<PartialSite> Partial)
 {
     // Generated code names user types fully qualified, with `?` on annotated reference types.
     internal static readonly SymbolDisplayFormat Format =
@@ -55,7 +59,7 @@ internal sealed record DraftModel(
     private static readonly ImmutableArray<string> _generatedNames = [DraftName, ProduceName, CreateDraftName];
 
     // The model, and the DUCKY105/107 reports on its members (none for an invalid model), which keep their source location.
-    public static (DraftModel Model, EquatableArray<MemberDiagnostic> Reports) Create(GeneratorAttributeSyntaxContext context)
+    public static (DraftModel Model, EquatableArray<MemberDiagnostic> Reports) Create(GeneratorAttributeSyntaxContext context, CancellationToken cancellationToken)
     {
         var type = (INamedTypeSymbol)context.TargetSymbol;
         var compilation = context.SemanticModel.Compilation;
@@ -120,7 +124,11 @@ internal sealed record DraftModel(
             new EquatableArray<string>(diagnosticIds),
             error,
             argument,
-            error is null ? null : location);
+            error is null ? null : location,
+            error == DraftDiagnostics.ContainerNotPartial
+                || (error == DraftDiagnostics.NotPartialRecord && type is { IsRecord: true, TypeKind: TypeKind.Class } && !Nesting(type).Any(t => t.IsFileLocal))
+                ? PartialSite.Of(Enumerable.Reverse(Nesting(type)), cancellationToken)
+                : default);
         return (draft, new EquatableArray<MemberDiagnostic>(reports.ToImmutableArray()));
     }
 

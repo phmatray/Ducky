@@ -16,3 +16,7 @@ For example, this code is reported:
 
 Add `partial` to every containing type (`public static partial class Features { [Draftable] public partial record ... }`),
 or move the record to namespace level.
+
+A code fix does it for you: on the record's name, the IDE offers **Make 'X', 'Y' partial**, which adds `partial` to every
+containing type that lacks it (Visual Studio 17.7 and later offer fixes on a generator's diagnostics; other editors are
+not verified).

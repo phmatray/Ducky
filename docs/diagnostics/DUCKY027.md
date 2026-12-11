@@ -18,3 +18,7 @@ For example, this code is reported:
 Add `partial` to the types the message names: `public sealed partial class CartSlice : Slice<Cart, CartAction>`,
 `public sealed partial class CartEffects : EffectGroup<CartAction>`, or
 `public sealed partial class LoadCartEffect : Effect<CartAction>`.
+
+A code fix does it for you: on the type's name, the IDE offers **Make 'X', 'Y' partial**, which adds `partial` to the
+type and to each containing type that lacks it (Visual Studio 17.7 and later offer fixes on a generator's diagnostics;
+other editors are not verified).

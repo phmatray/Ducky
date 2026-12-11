@@ -15,7 +15,7 @@ public sealed class DraftGenerator : IIncrementalGenerator
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
         var analyses = context.SyntaxProvider
-            .ForAttributeWithMetadataName("Ducky.Draft.DraftableAttribute", static (n, _) => n is TypeDeclarationSyntax, static (c, _) => DraftModel.Create(c))
+            .ForAttributeWithMetadataName("Ducky.Draft.DraftableAttribute", static (n, _) => n is TypeDeclarationSyntax, static (c, ct) => DraftModel.Create(c, ct))
             .WithTrackingName("DraftAnalyses");
 
         // The member reports keep their location (a tree reference) out of the emitted model, so an edit that only moves a
@@ -34,7 +34,7 @@ public sealed class DraftGenerator : IIncrementalGenerator
         {
             if (model.Error is not null)
             {
-                context.ReportDiagnostic(Diagnostic.Create(model.Error, model.Location, model.DisplayName, model.ErrorArgument));
+                context.ReportDiagnostic(Diagnostic.Create(model.Error, model.Location, model.Partial.Items.Select(s => s.Location), model.DisplayName, model.ErrorArgument));
                 continue;
             }
 

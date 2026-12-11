@@ -9,3 +9,8 @@ Ducky.CodeFixes.PersistKeyCodeFix.PersistKeyCodeFix() -> void
 override Ducky.CodeFixes.PersistKeyCodeFix.FixableDiagnosticIds.get -> System.Collections.Immutable.ImmutableArray<string!>
 override Ducky.CodeFixes.PersistKeyCodeFix.GetFixAllProvider() -> Microsoft.CodeAnalysis.CodeFixes.FixAllProvider?
 override Ducky.CodeFixes.PersistKeyCodeFix.RegisterCodeFixesAsync(Microsoft.CodeAnalysis.CodeFixes.CodeFixContext context) -> System.Threading.Tasks.Task!
+Ducky.CodeFixes.PartialCodeFix
+Ducky.CodeFixes.PartialCodeFix.PartialCodeFix() -> void
+override Ducky.CodeFixes.PartialCodeFix.FixableDiagnosticIds.get -> System.Collections.Immutable.ImmutableArray<string!>
+override Ducky.CodeFixes.PartialCodeFix.GetFixAllProvider() -> Microsoft.CodeAnalysis.CodeFixes.FixAllProvider?
+override Ducky.CodeFixes.PartialCodeFix.RegisterCodeFixesAsync(Microsoft.CodeAnalysis.CodeFixes.CodeFixContext context) -> System.Threading.Tasks.Task!
