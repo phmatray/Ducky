@@ -9,6 +9,8 @@ namespace Ducky;
 public abstract class Slice
 {
     private string? _key;
+    private DuckyStore? _store;
+    private int _selections;
 
     private protected Slice()
     {
@@ -37,10 +39,32 @@ public abstract class Slice
     // declared state type's JsonTypeInfo (§10); a failure is logged with the slice key.
     internal abstract bool TryRestore(object value, DuckyJson json, out object state);
 
-    // The store attaches itself to the slice instances it owns when it is built (§12); only a SliceStore keeps it.
-    internal virtual void Attach(DuckyStore store)
+    // Whether a slice-typed selection of this slice is open (§5.5 EffectContext.IsSelected, Ducky#366).
+    internal bool IsSelected => Volatile.Read(ref _selections) > 0;
+
+    // The store attaches itself to the slice instances it owns when it is built (§12).
+    internal virtual void Attach(DuckyStore store) => _store = store;
+
+    // Counts one open slice-typed selection (§5.2) and returns its release, which the caller runs once. The first open
+    // selection dispatches SliceSelected<TState> with Origin.System (never buffered, vetoed or unhandled, §5.7), and only
+    // to a store where an effect or a slice handles it. Only store-owned slices are reached, through IStore.Slices, so the
+    // store is attached.
+    internal Action Track()
     {
+        var dispatcher = _store!.Dispatcher;
+        if (Interlocked.Increment(ref _selections) == 1)
+        {
+            var selected = NewSelected();
+            if (dispatcher.Handles(selected.GetType()))
+            {
+                dispatcher.Dispatch(selected, Origin.System);
+            }
+        }
+
+        return () => Interlocked.Decrement(ref _selections);
     }
+
+    private protected abstract object NewSelected();
 }
 
 /// <summary>
@@ -64,6 +88,8 @@ public abstract class Slice<TState> : Slice
 
     /// <summary>Gets <typeparamref name="TState"/>: the declared state type, never the runtime type of a state.</summary>
     public sealed override Type StateType => typeof(TState);
+
+    private protected sealed override object NewSelected() => new SliceSelected<TState>();
 
     /// <summary>Gets the initial state, read once when the store is built and then cached.</summary>
     protected abstract TState Initial { get; }

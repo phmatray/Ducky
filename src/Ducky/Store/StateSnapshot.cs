@@ -98,7 +98,7 @@ public sealed class StateSnapshot
         return states is null && restored is null ? this : new(_registry, states ?? _states, restored ?? _restored, Version + 1);
     }
 
-    private int Ordinal<TState>()
+    internal int Ordinal<TState>()
         where TState : class =>
         _registry.ByStateType.TryGetValue(typeof(TState), out var ordinal)
             ? ordinal

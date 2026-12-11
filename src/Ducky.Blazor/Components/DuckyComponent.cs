@@ -44,7 +44,11 @@ public abstract class DuckyComponent : ComponentBase, IHandleAfterRender, IDispo
     protected Selection<T> Select<T>(Func<StateSnapshot, T> selector, IEqualityComparer<T>? comparer = null) =>
         _selections.Select(this, Store, Services, () => RendererInfo, InvokeAsync, StateHasChanged, selector, comparer);
 
-    /// <summary>Registers a selection over one slice's state; see <see cref="Select{T}(Func{StateSnapshot, T}, IEqualityComparer{T})"/>.</summary>
+    /// <summary>
+    /// Registers a selection over one slice's state; see <see cref="Select{T}(Func{StateSnapshot, T}, IEqualityComparer{T})"/>.
+    /// Until it or the component is disposed, it is a selection of the slice (<see cref="EffectContext.IsSelected{TState}"/>,
+    /// <see cref="SliceSelected{TState}"/>).
+    /// </summary>
     /// <typeparam name="TState">The slice's state type.</typeparam>
     /// <typeparam name="T">The selected value's type.</typeparam>
     /// <param name="selector">Projects the slice's state to the value; must be pure.</param>
@@ -56,7 +60,7 @@ public abstract class DuckyComponent : ComponentBase, IHandleAfterRender, IDispo
         where TState : class
     {
         ArgumentNullException.ThrowIfNull(selector);
-        return Select(state => selector(state.Get<TState>()), comparer);
+        return _selections.OfSlice(Store, selector, Select(state => selector(state.Get<TState>()), comparer));
     }
 
     /// <summary>
@@ -92,7 +96,11 @@ public abstract class DuckyComponent : ComponentBase, IHandleAfterRender, IDispo
     protected Selection<T> Watch<T>(Func<StateSnapshot, T> selector, Func<T, T, Task> onChange, IEqualityComparer<T>? comparer = null) =>
         _selections.Watch(this, Store, Services, () => RendererInfo, InvokeAsync, StateHasChanged, selector, onChange, comparer);
 
-    /// <summary>Registers a watch over one slice's state; see <see cref="Watch{T}(Func{StateSnapshot, T}, Func{T, T, Task}, IEqualityComparer{T})"/>.</summary>
+    /// <summary>
+    /// Registers a watch over one slice's state; see <see cref="Watch{T}(Func{StateSnapshot, T}, Func{T, T, Task}, IEqualityComparer{T})"/>.
+    /// Until it or the component is disposed, it is a selection of the slice (<see cref="EffectContext.IsSelected{TState}"/>,
+    /// <see cref="SliceSelected{TState}"/>).
+    /// </summary>
     /// <typeparam name="TState">The slice's state type.</typeparam>
     /// <typeparam name="T">The selected value's type.</typeparam>
     /// <param name="selector">Projects the slice's state to the value; must be pure.</param>
@@ -105,7 +113,7 @@ public abstract class DuckyComponent : ComponentBase, IHandleAfterRender, IDispo
         where TState : class
     {
         ArgumentNullException.ThrowIfNull(selector);
-        return Watch(state => selector(state.Get<TState>()), onChange, comparer);
+        return _selections.OfSlice(Store, selector, Watch(state => selector(state.Get<TState>()), onChange, comparer));
     }
 
 #pragma warning restore RS0026

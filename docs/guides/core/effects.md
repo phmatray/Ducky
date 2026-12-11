@@ -55,4 +55,16 @@ An `EffectGroup` registers one handler per action type in its constructor, each 
 
 [!code-csharp[](../../../test/Ducky.Docs.Tests/Core/EffectsGuideTests.cs#effect-group)]
 
+## Reading only while a page shows the slice
+
+An effect runs for every matching action, whoever is looking. When its work is costly and only feeds one slice, it can skip that work while nothing shows the slice: `context.IsSelected<TState>()` is true while at least one slice-typed selection of `TState` is open. A selection is slice-typed when it names the state type: `Select((JobsState s) => ...)` or `Watch((JobsState s) => ..., ...)` in a component, `DuckyComponent<JobsState>`, or `store.Select((JobsState s) => ...)` on the store. It counts until it, or its component, is disposed. A selector over the whole snapshot, `Select(s => s.Get<JobsState>())`, names no slice and is not counted.
+
+Skipping changes leaves the slice stale, so the store dispatches `SliceSelected<TState>` when the first selection opens while none was open. Handle it to read again:
+
+[!code-csharp[](../../../test/Ducky.Docs.Tests/Blazor/SelectedEffectGuideTests.cs#selected-effect)]
+
+[!code-csharp[](../../../test/Ducky.Docs.Tests/Blazor/SelectedEffectGuideTests.cs#selected-page)]
+
+On Blazor Server each circuit has its own store, so a tab showing another page skips the read while a tab showing `JobsPage` gets every change. `SliceSelected<TState>` is dispatched with `Origin.System`, and only to a store where an effect or a slice handles it: a store that ignores it sees no new action. It is not dispatched again while a selection stays open, so a second component selecting the slice triggers no extra read.
+
 [Testing with Ducky.Testing](testing.md) shows how to test an effect with fakes for its dependencies.

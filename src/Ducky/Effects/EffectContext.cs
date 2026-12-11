@@ -22,6 +22,18 @@ public sealed class EffectContext : IDispatcher
     /// <summary>Gets the action that started this run, as the store processed it.</summary>
     public ActionContext Trigger { get; }
 
+    /// <summary>
+    /// Gets whether a slice-typed selection of <typeparamref name="TState"/> is open now: a <c>Select</c> or <c>Watch</c>
+    /// over the slice's state, or a <c>DuckyComponent&lt;TState&gt;</c>, not yet disposed. A selector over the whole
+    /// <see cref="StateSnapshot"/> names no slice and is not counted. When the first one opens, the store dispatches
+    /// <see cref="SliceSelected{TState}"/>.
+    /// </summary>
+    /// <typeparam name="TState">The declared state type of a registered slice.</typeparam>
+    /// <returns><see langword="true"/> while at least one such selection is open.</returns>
+    /// <exception cref="DuckyConfigurationException">No slice holds <typeparamref name="TState"/> (DUCKY350).</exception>
+    public bool IsSelected<TState>()
+        where TState : class => _dispatcher.Registry.Slices[_dispatcher.State.Ordinal<TState>()].IsSelected;
+
     /// <summary>Gets the store's <see cref="TimeProvider"/>; use it for delays and timestamps, so tests can fake time.</summary>
     public TimeProvider Time => _dispatcher.Time;
 

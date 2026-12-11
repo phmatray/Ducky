@@ -295,3 +295,13 @@ override Ducky.SourcePublished<TState>.ToString() -> string!
 ~Ducky.SourcePublished<TState>.Equals(Ducky.SourcePublished<TState>? other) -> bool
 ~static Ducky.SourcePublished<TState>.operator !=(Ducky.SourcePublished<TState>? left, Ducky.SourcePublished<TState>? right) -> bool
 ~static Ducky.SourcePublished<TState>.operator ==(Ducky.SourcePublished<TState>? left, Ducky.SourcePublished<TState>? right) -> bool
+Ducky.EffectContext.IsSelected<TState>() -> bool
+Ducky.SliceSelected<TState>
+Ducky.SliceSelected<TState>.SliceSelected() -> void
+override Ducky.SliceSelected<TState>.Equals(object? obj) -> bool
+override Ducky.SliceSelected<TState>.GetHashCode() -> int
+override Ducky.SliceSelected<TState>.ToString() -> string!
+~Ducky.SliceSelected<TState>.<Clone>$() -> Ducky.SliceSelected<TState>!
+~Ducky.SliceSelected<TState>.Equals(Ducky.SliceSelected<TState>? other) -> bool
+~static Ducky.SliceSelected<TState>.operator !=(Ducky.SliceSelected<TState>? left, Ducky.SliceSelected<TState>? right) -> bool
+~static Ducky.SliceSelected<TState>.operator ==(Ducky.SliceSelected<TState>? left, Ducky.SliceSelected<TState>? right) -> bool
