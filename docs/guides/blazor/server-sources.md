@@ -48,15 +48,10 @@ A circuit that loses its connection keeps its store on the server, and the store
 
 A slice loaded by an effect is different: an event raised while the browser was away can still have been missed. Ducky.Blazor stays WebAssembly-safe and ships no `CircuitHandler`, so register one in the server project that dispatches your own re-read action:
 
-```csharp
-internal sealed class RereadOnReconnect(IDispatcher dispatcher) : CircuitHandler
-{
-    public override Task OnConnectionUpAsync(Circuit circuit, CancellationToken cancellationToken) =>
-        dispatcher.DispatchAsync(new Reread());
-}
+[!code-csharp[](../../../test/Ducky.Docs.Tests/Blazor/ServerSourcesGuideTests.cs#reconnect-handler)]
 
-// Program.cs of the server project:
-builder.Services.AddScoped<CircuitHandler, RereadOnReconnect>();
-```
+and register it in the server project's `Program.cs`:
+
+[!code-csharp[](../../../test/Ducky.Docs.Tests/Blazor/ServerSourcesGuideTests.cs#reconnect-registration)]
 
 The [server sample](https://github.com/phmatray/Ducky/tree/v2/samples/Ducky.Samples.Server) runs the whole pattern on its `/pulse` page: a hosted service publishes a beat every second, and every open tab shows it.

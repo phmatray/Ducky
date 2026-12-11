@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Components.Server.Circuits;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
@@ -42,6 +43,17 @@ public sealed class HeaderSlice : Slice<Header>
 }
 #endregion
 
+#region reconnect-handler
+public sealed record Reread;
+
+// In the server project: re-reads what an effect loads once the browser's connection is back.
+public sealed class RereadOnReconnect(IDispatcher dispatcher) : CircuitHandler
+{
+    public override Task OnConnectionUpAsync(Circuit circuit, CancellationToken cancellationToken) =>
+        dispatcher.DispatchAsync(new Reread());
+}
+#endregion
+
 // The snippets of docs/guides/blazor/server-sources.md.
 public sealed class ServerSourcesGuideTests
 {
@@ -56,6 +68,18 @@ public sealed class ServerSourcesGuideTests
         #endregion
         return services;
     }
+
+    private static IServiceCollection RegisterReconnect(IServiceCollection services)
+    {
+        #region reconnect-registration
+        services.AddScoped<CircuitHandler, RereadOnReconnect>();
+        #endregion
+        return services;
+    }
+
+    [Fact]
+    public void RereadOnReconnect_Registered_IsACircuitHandler() =>
+        RegisterReconnect(new ServiceCollection()).ShouldContain(d => d.ServiceType == typeof(CircuitHandler) && d.ImplementationType == typeof(RereadOnReconnect));
 
     [Fact]
     public async Task StateSource_TwoCircuits_ReceiveTheSamePublishedValue()
