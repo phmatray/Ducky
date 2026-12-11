@@ -70,6 +70,8 @@ public sealed class CrossTabTests
         var errorsB = ServerSampleTests.CollectErrors(b);
         await OpenTodosAsync(a);
         await OpenTodosAsync(b);
+        await AwaitStorageEventsAsync(a, b);
+        await AwaitStorageEventsAsync(b, a);
 
         await AddTodoAsync(a, "Buy milk");
 
@@ -210,6 +212,8 @@ public sealed class CrossTabTests
         await a.AddInitScriptAsync(RecordWrites);
         await OpenTodosAsync(a);
         await OpenTodosAsync(b);
+        await AwaitStorageEventsAsync(a, b);
+        await AwaitStorageEventsAsync(b, a);
         await AddTodoAsync(a, "Buy milk");
         await Assertions.Expect(b.GetByTestId("todo")).ToContainTextAsync(["Buy milk"], _crossTab);
         await a.EvaluateAsync("() => { writes = []; }");
@@ -444,6 +448,17 @@ public sealed class CrossTabTests
     {
         await page.GotoAsync("/");
         await Assertions.Expect(page.GetByTestId("remaining")).ToHaveTextAsync("0 left", new() { Timeout = 60_000 });
+    }
+
+    // Firefox registers a document's storage observer asynchronously, after the page adds its first storage listener, so
+    // a write made right after the page renders can reach no listener at all (#377). The writer writes a probe key, outside
+    // the samples' prefix, until the reader hears it, then removes it: from then on the reader hears the writer's writes.
+    private static async Task AwaitStorageEventsAsync(IPage writer, IPage reader)
+    {
+        await reader.EvaluateAsync("() => { window.probeHeard = false; addEventListener('storage', e => { if (e.key === 'e2e-probe') probeHeard = true; }); }");
+        await writer.EvaluateAsync("() => { let n = 0; window.probeTimer = setInterval(() => localStorage.setItem('e2e-probe', String(++n)), 50); }");
+        await reader.WaitForFunctionAsync("() => probeHeard", null, _poll);
+        await writer.EvaluateAsync("() => { clearInterval(probeTimer); localStorage.removeItem('e2e-probe'); }");
     }
 
     private static async Task AddTodoAsync(IPage page, string title)
