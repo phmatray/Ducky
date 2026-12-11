@@ -2104,7 +2104,7 @@ The three nightly workflows get an explicit token: their `JobEnd` step opens or 
 
 **No workflow runs mutation testing** (owner decision 2026-11-10, ADR-0048, §17.8): the hand-written `mutation.yml` (the shard matrix behind the required `mutation` check, M0-15) and `nightly-mutation.yml` are deleted, and `release.yml` has no mutation job. `VerifyWorkflows` keeps it that way (`MutationWorkflowViolations`): it fails on any job of any committed workflow with a `run:` line that invokes a `Mutation*` target through `build.sh`, `build.cmd`, `build.ps1` or `dotnet fallout`, or mentions Stryker, and on a `uses:` of a Stryker action; a planted self-check proves each form, and that steps merely naming mutation pass. Mutation runs on the maintainer's machine, or under act with a workflow file kept outside `.github/workflows`.
 
-`IConfigureGitHubActions.ConfigureSteps(pipeline)`: for `e2e` and `aot`, a `PreRun` step that installs the `wasm-tools` workload (`aot`) or the Playwright dependencies.
+`IConfigureGitHubActions.ConfigureSteps(pipeline)`: for `aot`, a `PreRun` step that installs the `wasm-tools` workload. The `e2e` workflow needs none: the E2E targets install the browser and its OS dependencies through the built project's `playwright.ps1 install --with-deps`, at the Microsoft.Playwright version itself, so no workflow carries a Playwright version (#379).
 
 `schedule` workflows run only from the default branch, so `v2` is the default branch during development (§18); otherwise no nightly would run before GA. The nightly work is split into three workflows, each with one uniquely named job and a `timeout-minutes` under GitHub's 6-hour job limit.
 
