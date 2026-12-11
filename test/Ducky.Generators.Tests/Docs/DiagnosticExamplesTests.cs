@@ -516,6 +516,19 @@ public sealed class DiagnosticExamplesTests
         """;
     #endregion
 
+    #region DUCKY034
+    private const string Ducky034 = """
+        using Ducky;
+
+        public sealed record VersionState(int Number);
+
+        public sealed class VersionSlice : Slice<VersionState>
+        {
+            protected override VersionState Initial => new(1);
+        }
+        """;
+    #endregion
+
     public static TheoryData<string, string> Examples => new()
     {
         { "DUCKY001", Ducky001 },
@@ -546,6 +559,7 @@ public sealed class DiagnosticExamplesTests
         { "DUCKY030", Ducky030 },
         { "DUCKY031", Ducky031 },
         { "DUCKY032", Ducky032 },
+        { "DUCKY034", Ducky034 },
     };
 
     [Theory]

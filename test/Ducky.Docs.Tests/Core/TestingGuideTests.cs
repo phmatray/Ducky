@@ -98,6 +98,22 @@ public sealed class TestingGuideTests
     }
     #endregion
 
+    // #332 (AC1): the generated state property returns the very state Get<T>() does.
+    #region testing-state-properties
+    [Fact]
+    public async Task TestStore_StateProperties_ReadSlices()
+    {
+        await using var store = TestStore.Create(ducky => ducky.AddSlice<TodosSlice>().AddSlice<CartStore>());
+
+        store.Dispatch(new TodoAdded(new TodoItem(1, "Write docs", Done: false)));
+        await store.Settled();
+
+        store.State.Todos.Items.Find(1)!.Title.ShouldBe("Write docs"); // store.State.Get<Todos>()
+        store.State.Cart.Lines.ShouldBeEmpty();                        // store.State.Get<Cart>()
+        store.State.Todos.ShouldBeSameAs(store.State.Get<Todos>());
+    }
+    #endregion
+
     // Non-normative (M15-02): TestStore is strict: an action nothing handles is a failure.
     [Fact]
     public async Task TestStore_UnhandledAction_IsAFailure()

@@ -289,7 +289,7 @@ public sealed class RegistrationShapeTests
 
         diagnostics.ShouldBeEmpty();
         output.ShouldCompileClean();
-        var generated = driver.GetRunResult().Results.Single().GeneratedSources.ShouldHaveSingleItem();
+        var generated = driver.GetRunResult().Results.Single().GeneratedSources.Single(s => s.HintName == "DuckyRegistrations.g.cs");
         return Verifier.Verify(generated.SourceText.ToString()).UseParameters(shape);
     }
 
@@ -304,7 +304,7 @@ public sealed class RegistrationShapeTests
 
         diagnostics.ShouldBeEmpty();
         output.ShouldCompileClean();
-        var generated = driver.GetRunResult().Results.Single().GeneratedSources.ShouldHaveSingleItem();
+        var generated = driver.GetRunResult().Results.Single().GeneratedSources.Single(s => s.HintName == "DuckyRegistrations.g.cs");
         return Verifier.Verify(generated.SourceText.ToString()).UseParameters(shape);
     }
 
@@ -319,8 +319,7 @@ public sealed class RegistrationShapeTests
 
         diagnostics.ShouldBeEmpty();
         output.ShouldCompileClean();
-        var generated = driver.GetRunResult().Results.Single().GeneratedSources.ShouldHaveSingleItem();
-        generated.HintName.ShouldBe("DuckyRegistrations.g.cs");
+        var generated = driver.GetRunResult().Results.Single().GeneratedSources.Single(s => s.HintName == "DuckyRegistrations.g.cs");
         return Verifier.Verify(generated.SourceText.ToString()).UseParameters(shape);
     }
 }

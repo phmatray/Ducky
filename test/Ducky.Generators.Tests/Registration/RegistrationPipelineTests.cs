@@ -40,6 +40,11 @@ public sealed class RegistrationPipelineTests
         steps["RegistrationEmit"].SelectMany(s => s.Outputs).ShouldAllBe(o => o.Reason == IncrementalStepRunReason.Unchanged || o.Reason == IncrementalStepRunReason.Cached);
     }
 
+    // #332: the state properties' projection drops the Locations too.
+    [Fact]
+    public void Caching_RegistrationStateEmit_Cached() =>
+        GeneratorHarness.ShouldCacheSteps(new RegistrationGenerator(), GeneratorHarness.Compile(Consumer), "RegistrationStateEmit");
+
     // Against the real Ducky.Blazor, so the attributed slice raises no DUCKY022 and the harness sees a clean run.
     [Fact]
     public void Caching_RegistrationPersist_Cached() =>

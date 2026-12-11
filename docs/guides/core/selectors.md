@@ -19,3 +19,11 @@ A selection is a value computed from the state that follows its changes. `IStore
 A `SelectorDef` holds no cache, so a static field is safe. `Create()` returns a selector with its own single-entry cache, one per subscriber; `Evaluate(state)` computes once without a cache. A definition with an argument takes it as a function in `Create(() => id)`, read on every evaluation, so the selection follows the argument when it changes.
 
 Projectors must be pure, like reducers (DUCKY001 to DUCKY003 apply to them), and may run on two threads at once.
+
+## Generated state properties
+
+`state.Get<Todos>()` is the reference form of a slice read. The Ducky generator also adds a property to `StateSnapshot` for each slice of your project, named after the state type without a trailing `State` (`BasketState` gets `Basket`, `Todos` gets `Todos`). It returns the same instance as `Get<T>()`, and reads the same on `IStore.State`, `EffectContext.State`, `ActionContext.State` and a `Selector.Define` input:
+
+[!code-csharp[](../../../test/Ducky.Docs.Tests/Core/SelectorsGuideTests.cs#selector-state-properties)]
+
+The property lives in the state type's namespace, so a file sees it where it sees the type. It needs C# 14 and the generator (`DuckyUseGenerators`). A state type whose name is taken, by a `StateSnapshot` member such as `Version` or by another state type of its namespace (`Cart` and `CartState`), gets no property and a DUCKY034 warning: read it with `Get<T>()`.
