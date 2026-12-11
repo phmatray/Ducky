@@ -19,3 +19,7 @@ One precise error per usage with a link; no coverage cost (spike S-2 verifies it
 ## Alternatives considered
 
 No tombstones (rejected: migration cost); code fixes in the analyzer DLL (rejected: RS1038).
+
+## Amendment (2026-12-11)
+
+The separate `Ducky.CodeFixes.dll` ships from 2.0.0-rc.5 instead of 2.1 (#333, owner decision): the assembly and the DUCKY006 fix first (#334), then DUCKY012 (#335) and the missing-`partial` family (#336). The rest of this decision is unchanged.

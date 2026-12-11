@@ -13,7 +13,7 @@ namespace Ducky.Generators.Tests.Infrastructure;
 internal static class AnalyzerVerifier<TAnalyzer>
     where TAnalyzer : DiagnosticAnalyzer, new()
 {
-    private static readonly ImmutableArray<MetadataReference> _references =
+    internal static readonly ImmutableArray<MetadataReference> References =
         [.. DiagnosingHarness.WithReactive(DiagnosingHarness.WithBlazor(GeneratorHarness.Compile())).References];
 
     public static DiagnosticResult Diagnostic(DiagnosticDescriptor descriptor) => new(descriptor);
@@ -46,7 +46,7 @@ internal static class AnalyzerVerifier<TAnalyzer>
             TestCode = source,
             ReferenceAssemblies = new ReferenceAssemblies("net11.0"),
         };
-        test.TestState.AdditionalReferences.AddRange(_references);
+        test.TestState.AdditionalReferences.AddRange(References);
         return test;
     }
 

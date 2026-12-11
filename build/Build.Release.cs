@@ -41,7 +41,7 @@ internal sealed partial class Build
     // files and the static web assets (BlazorEntry): no content/ or contentFiles/ entry ever ships.
     private static readonly Dictionary<string, string[]> LibraryLayouts = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["Ducky"] = ["analyzers/dotnet/cs/Ducky.Generators.dll", "analyzers/dotnet/cs/Ducky.Generators.pdb", "buildTransitive/Ducky.targets"],
+        ["Ducky"] = ["analyzers/dotnet/cs/Ducky.Generators.dll", "analyzers/dotnet/cs/Ducky.Generators.pdb", "analyzers/dotnet/cs/Ducky.CodeFixes.dll", "analyzers/dotnet/cs/Ducky.CodeFixes.pdb", "buildTransitive/Ducky.targets"],
         ["Ducky.Blazor"] = ["staticwebassets/ducky.js", "build/Ducky.Blazor.targets", "build/Ducky.Blazor.PackageAssets.json", "build/Microsoft.AspNetCore.StaticWebAssets.targets", "buildMultiTargeting/Ducky.Blazor.targets", "buildTransitive/Ducky.Blazor.targets"],
         ["Ducky.Draft"] = ["analyzers/dotnet/cs/Ducky.Draft.Generators.dll", "analyzers/dotnet/cs/Ducky.Draft.Generators.pdb", "buildTransitive/Ducky.Draft.targets"],
         ["Ducky.Reactive"] = [],
@@ -593,7 +593,8 @@ internal sealed partial class Build
             .. new[]
             {
                 Package("Ducky", null,
-                    "analyzers/dotnet/cs/Ducky.Generators.dll", "analyzers/dotnet/cs/Ducky.Generators.pdb", "buildTransitive/Ducky.targets"),
+                    "analyzers/dotnet/cs/Ducky.Generators.dll", "analyzers/dotnet/cs/Ducky.Generators.pdb",
+                    "analyzers/dotnet/cs/Ducky.CodeFixes.dll", "analyzers/dotnet/cs/Ducky.CodeFixes.pdb", "buildTransitive/Ducky.targets"),
                 Package("Ducky.Blazor", onDucky, "staticwebassets/ducky.js", "build/Ducky.Blazor.targets", "build/Ducky.Blazor.PackageAssets.json", "build/Microsoft.AspNetCore.StaticWebAssets.targets", "buildMultiTargeting/Ducky.Blazor.targets", "buildTransitive/Ducky.Blazor.targets"),
                 Package("Ducky.Draft", null, "analyzers/dotnet/cs/Ducky.Draft.Generators.dll", "analyzers/dotnet/cs/Ducky.Draft.Generators.pdb", "buildTransitive/Ducky.Draft.targets"),
                 Package("Ducky.Reactive", onDucky + "<dependency id=\"R3\" version=\"1.3.1\" />"),
@@ -618,6 +619,9 @@ internal sealed partial class Build
             ("Ducky without its generator",
                 [.. NuspecViolations(Libraries(p => Replace(p, "Ducky", null, "analyzers/dotnet/cs/Ducky.Generators.pdb", "buildTransitive/Ducky.targets")), tombstone, files)],
                 "Ducky: the package has no analyzers/dotnet/cs/Ducky.Generators.dll"),
+            ("Ducky without its code fixes (ADR-0038)",
+                [.. NuspecViolations(Libraries(p => p.Id == "Ducky" ? p with { Entries = [.. p.Entries.Where(e => e != "analyzers/dotnet/cs/Ducky.CodeFixes.dll")] } : p), tombstone, files)],
+                "Ducky: the package has no analyzers/dotnet/cs/Ducky.CodeFixes.dll"),
             ("a Ducky.Draft dependency", [.. NuspecViolations(Libraries(p => Replace(p, "Ducky.Draft", onDucky)), tombstone, files)],
                 "Ducky.Draft: must have zero dependencies, has [Ducky]"),
             ("an exact R3 range", [.. NuspecViolations(Libraries(p => Replace(p, "Ducky.Reactive", onDucky + "<dependency id=\"R3\" version=\"[1.3.1]\" />")), tombstone, files)],

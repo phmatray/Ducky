@@ -1,0 +1,6 @@
+#nullable enable
+Ducky.CodeFixes.JsonContextCodeFix
+Ducky.CodeFixes.JsonContextCodeFix.JsonContextCodeFix() -> void
+override Ducky.CodeFixes.JsonContextCodeFix.FixableDiagnosticIds.get -> System.Collections.Immutable.ImmutableArray<string!>
+override Ducky.CodeFixes.JsonContextCodeFix.GetFixAllProvider() -> Microsoft.CodeAnalysis.CodeFixes.FixAllProvider?
+override Ducky.CodeFixes.JsonContextCodeFix.RegisterCodeFixesAsync(Microsoft.CodeAnalysis.CodeFixes.CodeFixContext context) -> System.Threading.Tasks.Task!

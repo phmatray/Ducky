@@ -16,12 +16,16 @@
   <!-- No runtime package dependencies (SPEC §3): the Microsoft.Extensions abstractions are part of the net11.0 shared framework;
        PackageSmoke checks the packed nuspec against that. -->
 
-  <!-- The generators ship inside the Ducky package (SPEC §3), never as a dependency. -->
+  <!-- The generators and code fixes ship inside the Ducky package (SPEC §3), never as a dependency. -->
   <ItemGroup>
     <ProjectReference Include="../Ducky.Generators/Ducky.Generators.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
     <None Include="../Ducky.Generators/bin/$(Configuration)/netstandard2.0/Ducky.Generators.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
     <!-- Its symbols next to it: the SDK's .snupkg only collects lib/ PDBs (the validation tool's Symbols rule, §17.9). -->
     <None Include="../Ducky.Generators/bin/$(Configuration)/netstandard2.0/Ducky.Generators.pdb" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
+    <!-- The code fixes beside them, in their own assembly (ADR-0038: Workspaces in the analyzer DLL trips RS1038). -->
+    <ProjectReference Include="../Ducky.CodeFixes/Ducky.CodeFixes.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
+    <None Include="../Ducky.CodeFixes/bin/$(Configuration)/netstandard2.0/Ducky.CodeFixes.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
+    <None Include="../Ducky.CodeFixes/bin/$(Configuration)/netstandard2.0/Ducky.CodeFixes.pdb" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
     <None Include="buildTransitive/Ducky.targets" Pack="true" PackagePath="buildTransitive" />
   </ItemGroup>
 </Project>

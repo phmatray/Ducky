@@ -24,5 +24,11 @@ For example, this code is reported:
 
 ## How to fix it
 
-Add `[JsonSerializable(typeof(T))]` for each reported type to the context (or to one of the combined contexts). The
-getting-started path is to add an empty context, pass it to `UseJson`, and let this warning list what it needs.
+Add `[JsonSerializable(typeof(T))]` for each reported type to the context (or to one of the combined contexts).
+
+A code fix does it for you: on the `UseJson` argument, the IDE offers **Add N missing types to 'X'**, which adds one
+attribute per reported type to the context's declaration, after its existing attributes. It is offered only when the
+argument is a single context declared in your source; for a `JsonTypeInfoResolver.Combine`, choose the context and add
+the attributes by hand.
+
+The getting-started path is to add an empty context, pass it to `UseJson`, and let this warning list what it needs.
