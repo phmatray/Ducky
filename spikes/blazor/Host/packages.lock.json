@@ -10,11 +10,11 @@
       },
       "Microsoft.AspNetCore.Components.WebAssembly.Server": {
         "type": "Direct",
-        "requested": "[11.0.0, )",
-        "resolved": "11.0.0",
-        "contentHash": "I5CdPhgM4Vywbfa9wxnbnVxWwomxiOx4ZO16qoCOfLCr4cfK7vhl6h9w510tnz7tXsXYewgFoRsV6lz89lTNsQ==",
+        "requested": "[11.0.1, )",
+        "resolved": "11.0.1",
+        "contentHash": "/gWIsokQejkIy5Sfzaf12WAY2JOP0Br7DX8GVBjatj/vTJk/IcpBQaLLt+LigUUCIldiPKSiag3cNgMafcQgmg==",
         "dependencies": {
-          "Microsoft.AspNetCore.Components.WebAssembly": "11.0.0"
+          "Microsoft.AspNetCore.Components.WebAssembly": "11.0.1"
         }
       },
       "MinVer": {
@@ -25,39 +25,39 @@
       },
       "Microsoft.JSInterop.WebAssembly": {
         "type": "Transitive",
-        "resolved": "11.0.0",
-        "contentHash": "bleuot+tja5TWg/MyxxBGZRnM9uaovoYDZpGSpsyZ3COlk4Ltc5NZUcGAYuk09C1YU+Qp/F9Hbdn+cOJg/10tQ=="
+        "resolved": "11.0.1",
+        "contentHash": "lxvG6i8VUWZBA57U4xun4aUm7m+YQnFE+lcebeNxJ5yhetj/PrA0q9X22aivrm17Wc4OVvHj2x8xDXr6AfBGEA=="
       },
       "client": {
         "type": "Project",
         "dependencies": {
-          "Microsoft.AspNetCore.Components.WebAssembly": "[11.0.0, )",
-          "Microsoft.AspNetCore.Components.WebAssembly.Authentication": "[11.0.0, )",
-          "Microsoft.Authentication.WebAssembly.Msal": "[11.0.0, )"
+          "Microsoft.AspNetCore.Components.WebAssembly": "[11.0.1, )",
+          "Microsoft.AspNetCore.Components.WebAssembly.Authentication": "[11.0.1, )",
+          "Microsoft.Authentication.WebAssembly.Msal": "[11.0.1, )"
         }
       },
       "Microsoft.AspNetCore.Components.WebAssembly": {
         "type": "CentralTransitive",
-        "requested": "[11.0.0, )",
-        "resolved": "11.0.0",
-        "contentHash": "ALx0RdIo5DXIFN/HxSCrcrpSrptaYhBelAMWeh8JJidux3Qjx0Zu+D0bB7XcGgwWk0/UAs7zgzEERNg4WgcgQQ==",
+        "requested": "[11.0.1, )",
+        "resolved": "11.0.1",
+        "contentHash": "OYvS7GNmeA15VXaXxivSLBN7wyRkScwcTycVRiwYnzbS+3ddFtqTj6F2916JcBr0H99uBvqfhmAx7+N2kpJPLw==",
         "dependencies": {
-          "Microsoft.JSInterop.WebAssembly": "11.0.0"
+          "Microsoft.JSInterop.WebAssembly": "11.0.1"
         }
       },
       "Microsoft.AspNetCore.Components.WebAssembly.Authentication": {
         "type": "CentralTransitive",
-        "requested": "[11.0.0, )",
-        "resolved": "11.0.0",
-        "contentHash": "6KBbiQYjaJ1jio/V25V/7MCrg8Y+t7jYlA18lMdtdo8tpXrUACaUYmeCQhQQSDTsveT00jJkwi7ZjlvoBgAZMQ=="
+        "requested": "[11.0.1, )",
+        "resolved": "11.0.1",
+        "contentHash": "d+6qN/Th51Z/ELh/66eK9N9woNe0WoToQcAyc8gGkk0hOvSyxzUZ+XSC97KmWrrgQ5PWaKBTURjBh8awmNtuPw=="
       },
       "Microsoft.Authentication.WebAssembly.Msal": {
         "type": "CentralTransitive",
-        "requested": "[11.0.0, )",
-        "resolved": "11.0.0",
-        "contentHash": "dh79Z5Hqkm0mUDu4XIvuQ2UiVrMXVF+1hSXmgmZbslZ6V40ybcLF8FkIcPtdZQ8GBYgmTrsVXQAVqVeYyo1Q5Q==",
+        "requested": "[11.0.1, )",
+        "resolved": "11.0.1",
+        "contentHash": "ym4hNNJJMuN3d8R5eOzt7C2zrypdHAIQDrlgeeRWD1gcBwGNmN+w86giBg//oyyHoKuOg5s+YNKqz0b0GzTZTQ==",
         "dependencies": {
-          "Microsoft.AspNetCore.Components.WebAssembly.Authentication": "11.0.0"
+          "Microsoft.AspNetCore.Components.WebAssembly.Authentication": "11.0.1"
         }
       }
     }
