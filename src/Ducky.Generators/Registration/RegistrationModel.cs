@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Globalization;
 using System.Linq;
 using System.Threading;
@@ -22,8 +23,11 @@ internal sealed record AttributeModel(string Attribute, string Display, bool IsS
     }
 }
 
-/// <summary>The compilation-wide inputs of GEN-02: the sanitized assembly name and which gated methods resolve.</summary>
-internal sealed record RegistrationGates(string Assembly, bool Persist, bool Prerender, bool Reactive)
+/// <summary>
+/// The compilation-wide inputs of GEN-02: the sanitized assembly name, which gated methods resolve, whether the language
+/// version has extension blocks (C# 14) and the names a state property can't take (#332).
+/// </summary>
+internal sealed record RegistrationGates(string Assembly, bool Persist, bool Prerender, bool Reactive, bool Extensions = false, EquatableArray<string> Reserved = default)
 {
     public const string PersistMethod = "Ducky.Blazor.DuckyBlazorBuilderExtensions.PersistAttributeDefaults<TSlice>(DuckyBuilder, Action<PersistOptions>)";
     public const string PrerenderMethod = "Ducky.Blazor.DuckyBlazorBuilderExtensions.Prerender<TSlice>(DuckyBuilder)";
@@ -35,7 +39,23 @@ internal sealed record RegistrationGates(string Assembly, bool Persist, bool Pre
         AssemblyNameSanitizer.Sanitize(compilation.AssemblyName),
         Resolves(compilation, Blazor, "Public PersistAttributeDefaults`1(Ducky.DuckyBuilder, System.Action<Ducky.Blazor.PersistOptions>)"),
         Resolves(compilation, Blazor, "Public Prerender`1(Ducky.DuckyBuilder)"),
-        Resolves(compilation, "Ducky.Reactive.DuckyReactiveExtensions", "Public AddReactiveEffect`1(Ducky.DuckyBuilder)"));
+        Resolves(compilation, "Ducky.Reactive.DuckyReactiveExtensions", "Public AddReactiveEffect`1(Ducky.DuckyBuilder)"),
+        ((CSharpCompilation)compilation).LanguageVersion >= LanguageVersion.CSharp14,
+        new([.. ReservedNames(compilation)]));
+
+    // C# binds an accessible instance member before an extension property, so a state property named like a public
+    // instance member of StateSnapshot (or of object) could never be read.
+    private static ImmutableArray<string> Receivers => ["Ducky.StateSnapshot", "System.Object"];
+
+    private static IEnumerable<string> ReservedNames(Compilation compilation) =>
+        Receivers
+            .Select(compilation.GetTypeByMetadataName)
+            .OfType<INamedTypeSymbol>()
+            .SelectMany(t => t.GetMembers())
+            .Where(m => m.DeclaredAccessibility == Accessibility.Public && m.CanBeReferencedByName && !m.IsStatic)
+            .Select(m => m.Name)
+            .Distinct()
+            .OrderBy(n => n, StringComparer.Ordinal);
 
     // Gated on the exact method symbol (accessibility, name, arity, parameter types), never on the extension type: no
     // reference, or a skewed or older package without the method, is DUCKY022 instead of CS0117 in generated code.
@@ -54,7 +74,7 @@ internal sealed record RegistrationGates(string Assembly, bool Persist, bool Pre
 /// <see cref="Location"/> keeps its tree: it compares by tree reference and span, so the model stays equal while its file
 /// is unchanged, and a diagnostic lands in that exact tree (never re-found by path: trees may share one, INV-25).
 /// </summary>
-internal sealed record RegistrationModel(string Type, string Display, bool IsSlice, string? Excluded, Location Location, EquatableArray<string> Suppressed = default, bool Prerender = false, string? Persist = null, bool Reactive = false)
+internal sealed record RegistrationModel(string Type, string Display, bool IsSlice, string? Excluded, Location Location, EquatableArray<string> Suppressed = default, bool Prerender = false, string? Persist = null, bool Reactive = false, StateAccessor? State = null)
 {
     public const string FileLocal = "it is file-local, so the generated registration can't reference it";
     public const string NoConstructor = "a slice needs a public parameterless constructor that new() can call (one marked [SetsRequiredMembers] when the slice has required members)";
@@ -107,7 +127,7 @@ internal sealed record RegistrationModel(string Type, string Display, bool IsSli
         var persist = isSlice ? type.GetAttributes().FirstOrDefault(a => SymbolEqualityComparer.Default.Equals(a.AttributeClass, persistAttribute)) : null;
         return new(name, display, isSlice, null, location, new([.. suppressed]),
             isSlice && Has(type, compilation.GetTypeByMetadataName("Ducky.PrerenderAttribute")),
-            persist is null ? null : PersistDefaults(persist), isReactive);
+            persist is null ? null : PersistDefaults(persist), isReactive, isSlice ? StateAccessor.From(type, compilation) : null);
     }
 
     // Only the named arguments written in [Persist(...)], in written order, never a default (SPEC §16.1): `o => { }` for a
@@ -146,11 +166,62 @@ internal sealed record RegistrationModel(string Type, string Display, bool IsSli
     private static bool Has(ISymbol symbol, INamedTypeSymbol? attribute) =>
         symbol.GetAttributes().Any(a => SymbolEqualityComparer.Default.Equals(a.AttributeClass, attribute));
 
-    private static IEnumerable<INamedTypeSymbol> Chain(INamedTypeSymbol? type, Func<INamedTypeSymbol, INamedTypeSymbol?> next)
+    internal static IEnumerable<INamedTypeSymbol> Chain(INamedTypeSymbol? type, Func<INamedTypeSymbol, INamedTypeSymbol?> next)
     {
         for (; type is not null; type = next(type))
         {
             yield return type;
         }
     }
+}
+
+/// <summary>
+/// The <c>StateSnapshot</c> extension property of a registered slice's state type (#332), symbol-free: the fully qualified
+/// <see cref="Type"/>, its <see cref="Display"/> name, its <see cref="Namespace"/> (null for the global one), the property
+/// <see cref="Name"/> (the type's name without a trailing <c>State</c>), whether it is <see cref="Public"/> (else internal),
+/// and the DiagnosticIds of the [Obsolete]/[Experimental] attributes of the type and its containing types (GEN-06).
+/// </summary>
+internal sealed record StateAccessor(string Type, string Display, string? Namespace, string Name, bool Public, EquatableArray<string> Suppressed)
+{
+    private static readonly SymbolDisplayFormat _namespaceFormat =
+        SymbolDisplayFormat.FullyQualifiedFormat.WithGlobalNamespaceStyle(SymbolDisplayGlobalNamespaceStyle.Omitted);
+
+    /// <summary>
+    /// The accessor of <paramref name="slice"/>'s <c>TState</c>, or null (no property, no diagnostic) when generated code in
+    /// its namespace can't name it: a generic, array, file-local, inaccessible or error-obsolete type, or one declared in
+    /// another assembly, which generates its own properties.
+    /// </summary>
+    public static StateAccessor? From(INamedTypeSymbol slice, Compilation compilation)
+    {
+        var definition = compilation.GetTypeByMetadataName("Ducky.Slice`1");
+        var argument = RegistrationModel.Chain(slice.BaseType, t => t.BaseType)
+            .First(t => SymbolEqualityComparer.Default.Equals(t.OriginalDefinition, definition)).TypeArguments[0];
+        if (argument is not INamedTypeSymbol { IsGenericType: false } state ||
+            !SymbolEqualityComparer.Default.Equals(state.ContainingAssembly, compilation.Assembly))
+        {
+            return null;
+        }
+
+        var containing = RegistrationModel.Chain(state, t => t.ContainingType).ToList();
+        var obsolete = compilation.GetTypeByMetadataName("System.ObsoleteAttribute");
+        if (containing[containing.Count - 1].IsFileLocal || !compilation.IsSymbolAccessibleWithin(state, compilation.Assembly) ||
+            containing.Any(t => RegistrationModel.IsErrorObsolete(t, obsolete)))
+        {
+            return null;
+        }
+
+        var name = state.Name.Length > "State".Length && state.Name.EndsWith("State", StringComparison.Ordinal)
+            ? state.Name.Substring(0, state.Name.Length - "State".Length)
+            : state.Name;
+        return new(
+            state.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
+            state.ToDisplayString(),
+            state.ContainingNamespace.IsGlobalNamespace ? null : state.ContainingNamespace.ToDisplayString(_namespaceFormat),
+            name,
+            containing.All(t => t.DeclaredAccessibility == Accessibility.Public),
+            new([.. RegistrationModel.SuppressedIds(containing, compilation)]));
+    }
+
+    /// <summary>The property name as an identifier: a keyword is escaped.</summary>
+    public string Identifier => SyntaxFacts.GetKeywordKind(Name) == SyntaxKind.None ? Name : "@" + Name;
 }

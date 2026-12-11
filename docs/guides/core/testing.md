@@ -47,6 +47,12 @@ Several slices, seeding and settling go through `Create(configure)`:
 
 Advance the fake clock with `store.Time.Advance(...)` to run timers and delays that effects create with `context.Time`.
 
+### Generated state properties
+
+Assertions read slices through the generated `StateSnapshot` properties as well (see [Selectors](selectors.md#generated-state-properties)): `store.State.Todos` is `store.State.Get<Todos>()`.
+
+[!code-csharp[](../../../test/Ducky.Docs.Tests/Core/TestingGuideTests.cs#testing-state-properties)]
+
 ## Components
 
 A component that selects from the store (`DuckyComponent`, `DuckySelect`) re-renders after the store commits: the store drains on its own thread, then posts a change check to the renderer. An assertion made right after a dispatch or an interaction can therefore run before the markup changes. `WhenIdleAsync` and `Settled()` only wait for the store.

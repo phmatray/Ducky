@@ -16,6 +16,8 @@ public sealed class MultiAssemblyTests
         namespace MyCompany.Todos;
         public sealed record Todos(int Count);
         public sealed class TodosSlice : Ducky.Slice<Todos> { protected override Todos Initial => new(0); }
+        public sealed record BasketState(int Count);
+        public sealed class BasketSlice : Ducky.Slice<BasketState> { protected override BasketState Initial => new(0); }
         [Ducky.DuckyAction] public sealed record Increment(int By = 1);
         """;
 
@@ -25,6 +27,8 @@ public sealed class MultiAssemblyTests
         {
             public sealed record Counter(int Value);
             public sealed class CounterSlice : Ducky.Slice<Counter> { protected override Counter Initial => new(0); }
+            public sealed record BasketState(int Count);
+            public sealed class BasketSlice : Ducky.Slice<BasketState> { protected override BasketState Initial => new(0); }
             [Ducky.DuckyAction] public sealed record Increment(int By = 1);
         }
         namespace App.Extra
@@ -55,6 +59,32 @@ public sealed class MultiAssemblyTests
         }
         """;
 
+    // #332 (AC4): both assemblies generate a Basket state property, each in its own namespace; a file importing one
+    // namespace binds that one, with no CS0121 or CS0229.
+    private const string LibReads = Undocumented + """
+        using MyCompany.Todos;
+
+        namespace Tests;
+
+        public static class LibReads
+        {
+            public static BasketState Basket(Ducky.StateSnapshot state) => state.Basket;
+            public static Todos Todos(Ducky.StateSnapshot state) => state.Todos;
+        }
+        """;
+
+    private const string AppReads = Undocumented + """
+        using App.Counter;
+
+        namespace Tests;
+
+        public static class AppReads
+        {
+            public static BasketState Basket(Ducky.StateSnapshot state) => state.Basket;
+            public static Counter Counter(Ducky.StateSnapshot state) => state.Counter;
+        }
+        """;
+
     [Fact]
     public void MultiAssembly_NoAmbiguityOrConflict()
     {
@@ -68,7 +98,8 @@ public sealed class MultiAssemblyTests
         ducky024.Location.SourceSpan.ShouldBe(app.GetTypeByMetadataName("App.Extra.Increment")!.Locations.Single().SourceSpan);
         app.ShouldCompileClean();
 
-        var tests = Strict("Tests", Tests).AddReferences(Image(lib), Image(app));
+        var tests = Strict("Tests", Tests).AddReferences(Image(lib), Image(app))
+            .AddSyntaxTrees(CSharpSyntaxTree.ParseText(LibReads, GeneratorHarness.ParseOptions, cancellationToken: TestContext.Current.CancellationToken), CSharpSyntaxTree.ParseText(AppReads, GeneratorHarness.ParseOptions, cancellationToken: TestContext.Current.CancellationToken));
         tests.ShouldCompileClean(); // no CS0121, CS0433 or CS0436, nor any other diagnostic
     }
 

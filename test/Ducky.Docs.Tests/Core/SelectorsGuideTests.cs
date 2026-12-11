@@ -16,6 +16,16 @@ public static class TodoSelectors
 }
 #endregion
 
+#region selector-state-properties
+public static class OpenTodoSelectors
+{
+    // state.Todos is the generated shorthand for state.Get<Todos>().
+    public static readonly SelectorDef<int> OpenCount = Selector.Define(
+        (StateSnapshot state) => state.Todos.Items,
+        items => items.Items.Count(todo => !todo.Done));
+}
+#endregion
+
 // The snippets of docs/guides/core/selectors.md.
 public sealed class SelectorsGuideTests
 {
@@ -55,6 +65,17 @@ public sealed class SelectorsGuideTests
         changes.ShouldBe([1, 2, 3]);
         TodoSelectors.OpenCount.Evaluate(store.State).ShouldBe(1);
         TodoSelectors.ById.Evaluate(store.State, 2)!.Title.ShouldBe("Done already");
+    }
+
+    // #332 (AC2): a Selector.Define input reads the generated state property like Get<T>().
+    [Fact]
+    public async Task Selectors_StateProperty_SameAsGet()
+    {
+        await using var store = TestStore.Create(ducky => ducky.AddSlice<TodosSlice>());
+        await store.DispatchAsync(new TodoAdded(new TodoItem(1, "Write docs", Done: false)));
+
+        OpenTodoSelectors.OpenCount.Evaluate(store.State).ShouldBe(TodoSelectors.OpenCount.Evaluate(store.State));
+        OpenTodoSelectors.OpenCount.Evaluate(store.State).ShouldBe(1);
     }
 
     // Non-normative (M15-02): a disposed selection is no longer notified.

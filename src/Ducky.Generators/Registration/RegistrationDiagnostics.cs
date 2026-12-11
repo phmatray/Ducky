@@ -53,6 +53,11 @@ internal static class RegistrationDiagnostics
     private const string ErrorObsoleteMessage = "The cases of '{0}' can't be registered: generated code can't reference {1}, obsolete as an error";
     private const string ErrorObsoleteHelp = "https://github.com/phmatray/Ducky/blob/main/docs/diagnostics/DUCKY032.md";
 
+    private const string StatePropertyId = "DUCKY034";
+    private const string StatePropertyTitle = "State property not generated";
+    private const string StatePropertyMessage = "'{0}' gets no generated state property '{1}': {2}; read it with Get<{0}>()";
+    private const string StatePropertyHelp = "https://github.com/phmatray/Ducky/blob/main/docs/diagnostics/DUCKY034.md";
+
     public static readonly DiagnosticDescriptor Unresolved = new(
         UnresolvedId, UnresolvedTitle, UnresolvedMessage, Category, DiagnosticSeverity.Warning, Enabled, helpLinkUri: UnresolvedHelp);
 
@@ -77,5 +82,8 @@ internal static class RegistrationDiagnostics
     public static readonly DiagnosticDescriptor ErrorObsolete = new(
         ErrorObsoleteId, ErrorObsoleteTitle, ErrorObsoleteMessage, Category, DiagnosticSeverity.Error, Enabled, helpLinkUri: ErrorObsoleteHelp);
 
-    public static readonly ImmutableArray<DiagnosticDescriptor> All = [Unresolved, Excluded, NotUnion, NotPartial, Undispatchable, FileLocal, HandWritten, ErrorObsolete];
+    public static readonly DiagnosticDescriptor StateProperty = new(
+        StatePropertyId, StatePropertyTitle, StatePropertyMessage, Category, DiagnosticSeverity.Warning, Enabled, helpLinkUri: StatePropertyHelp);
+
+    public static readonly ImmutableArray<DiagnosticDescriptor> All = [Unresolved, Excluded, NotUnion, NotPartial, Undispatchable, FileLocal, HandWritten, ErrorObsolete, StateProperty];
 }

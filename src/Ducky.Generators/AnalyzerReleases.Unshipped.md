@@ -33,3 +33,4 @@ DUCKY029 | Ducky | Error | RegistrationDiagnostics
 DUCKY030 | Ducky | Error | RegistrationDiagnostics
 DUCKY031 | Ducky | Error | RegistrationDiagnostics
 DUCKY032 | Ducky | Error | RegistrationDiagnostics
+DUCKY034 | Ducky | Warning | RegistrationDiagnostics
