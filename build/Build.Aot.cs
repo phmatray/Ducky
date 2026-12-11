@@ -55,9 +55,17 @@ internal sealed partial class Build
             // A smoke assertion that deadlocks under NativeAOT fails here with a diagnostic, not at the runner's job limit.
             var timeout = TimeSpan.FromMinutes(5);
             var manifest = ParseManifest(Manifest.ReadAllText());
+            // No timeout on the process (#378): Fallout waits with Process.WaitForExit(timeout), and only the infinite wait drains
+            // the redirected stdout, so a timed one can return before the last PASS lines are read. The guard wraps the wait.
             var smoke = ProcessTasks.StartProcess(AotPublish / AotSmokeProject, string.Join(' ', AotSmokeInactiveNames(manifest)),
-                workingDirectory: AotPublish, timeout: (int)timeout.TotalMilliseconds);
-            Assert.True(smoke.WaitForExit(), $"AotSmoke: {AotSmokeProject} timed out after {timeout.TotalMinutes} minutes and was killed");
+                workingDirectory: AotPublish);
+            var exited = Task.Run(smoke.WaitForExit).Wait(timeout);
+            if (!exited)
+            {
+                smoke.Kill();
+            }
+
+            Assert.True(exited, $"AotSmoke: {AotSmokeProject} timed out after {timeout.TotalMinutes} minutes and was killed");
 
             var violations = AotSmokeViolations(smoke.Output.Select(o => o.Text).ToList(), smoke.ExitCode, manifest).ToList();
             violations.ForEach(v => Log.Error(v));
