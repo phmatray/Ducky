@@ -56,6 +56,16 @@ public abstract class Effect<TAction> : Effect
     protected virtual object? ConcurrencyKey(TAction action) => null;
 
     /// <summary>
+    /// Decides whether an action starts a run, before <see cref="Policy"/> relates it to the runs in flight: an action it
+    /// declines starts no run, so it neither supersedes, occupies nor queues behind a run, and <see cref="Handle"/> never
+    /// sees it. It runs on the draining thread; a throw is <see cref="EffectFailed"/> for this effect. Defaults to
+    /// <see langword="true"/>.
+    /// </summary>
+    /// <param name="action">The action that would start the run.</param>
+    /// <returns><see langword="true"/> to start a run; <see langword="false"/> to ignore the action.</returns>
+    protected virtual bool ShouldRun(TAction action) => true;
+
+    /// <summary>
     /// Handles one action. It starts on the draining thread and runs there until its first real <see langword="await"/>.
     /// An <see cref="OperationCanceledException"/> for <paramref name="cancellationToken"/> is cancellation; any other
     /// exception dispatches <see cref="EffectFailed"/>.
@@ -133,10 +143,10 @@ public abstract class Effect<TAction> : Effect
         _frozen = true;
         if (_cases is not { } cases)
         {
-            return [new(this, [typeof(TAction)], Policy, action => ConcurrencyKey((TAction)action), (action, context, token) => Handle((TAction)action, context, token))];
+            return [new(this, [typeof(TAction)], Policy, action => ConcurrencyKey((TAction)action), (action, context, token) => Handle((TAction)action, context, token), action => ShouldRun((TAction)action))];
         }
 
-        return [new(this, [.. cases.Keys], Policy, action => ConcurrencyKey(cases[action.GetType()](action)), (action, context, token) => Handle(cases[action.GetType()](action), context, token))];
+        return [new(this, [.. cases.Keys], Policy, action => ConcurrencyKey(cases[action.GetType()](action)), (action, context, token) => Handle(cases[action.GetType()](action), context, token), action => ShouldRun(cases[action.GetType()](action)))];
     }
 }
 

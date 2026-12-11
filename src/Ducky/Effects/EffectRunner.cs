@@ -11,7 +11,8 @@ internal sealed partial class EffectRunner(
     Type[] actionTypes,
     Concurrency policy,
     Func<object, object?> keyOf,
-    Func<object, EffectContext, CancellationToken, Task> handle)
+    Func<object, EffectContext, CancellationToken, Task> handle,
+    Func<object, bool>? shouldRun = null)
 {
     private static readonly object _nullKey = new();
 
@@ -30,6 +31,10 @@ internal sealed partial class EffectRunner(
 
     // The run's concurrency key: user code, which the runner calls inside the run's try/catch (§6.6).
     internal object? KeyOf(object action) => keyOf(action);
+
+    // Effect<T>.ShouldRun (#363): user code too, called inside the run's try/catch before the slot is installed. Null for
+    // an EffectGroup handler, which starts a run for every action.
+    internal bool ShouldRun(object action) => shouldRun?.Invoke(action) ?? true;
 
     internal Task RunAsync(object action, EffectContext context, CancellationToken cancellationToken) =>
         handle(action, context, cancellationToken);

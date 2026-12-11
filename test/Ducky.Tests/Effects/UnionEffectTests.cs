@@ -41,6 +41,34 @@ public sealed class UnionEffectTests
         store.State.Get<Seen>().Actions.ShouldBe([new Loaded(2)]);
     }
 
+    // #363: ShouldRun sees the union, so a case it declines leaves the run another case started untouched.
+    [Fact]
+    public async Task Switch_ADeclinedCaseDoesNotSupersedeAnotherCasesRun()
+    {
+        var gate = new TaskCompletionSource();
+        var firstToken = CancellationToken.None;
+        var effect = new TriggerEffect(
+            async (_, context, token) =>
+            {
+                firstToken = token;
+                await gate.Task.ConfigureAwait(false);
+                context.Dispatch(new Loaded(1));
+            },
+            Concurrency.Switch,
+            shouldRun: trigger => trigger.Value is not Refreshed);
+        await using var store = Build(effect);
+
+        store.Dispatch(new Opened(1));
+        store.Dispatch(new Refreshed(1));
+        firstToken.IsCancellationRequested.ShouldBeFalse();
+
+        gate.SetResult();
+        await store.WhenIdleAsync(TestContext.Current.CancellationToken);
+
+        store.Dispatcher.SlotCount.ShouldBe(0);
+        store.State.Get<Seen>().Actions.ShouldBe([new Loaded(1)]);
+    }
+
     [Fact]
     public async Task Exhaust_ACaseIsDroppedWhileAnotherCaseRuns()
     {
@@ -259,7 +287,8 @@ public sealed class UnionEffectTests
     private sealed class TriggerEffect(
         Func<LoadTrigger, EffectContext, CancellationToken, Task> handle,
         Concurrency policy = Concurrency.Merge,
-        Func<LoadTrigger, object?>? key = null) : Effect<LoadTrigger>
+        Func<LoadTrigger, object?>? key = null,
+        Func<LoadTrigger, bool>? shouldRun = null) : Effect<LoadTrigger>
     {
         public override Concurrency Policy => policy;
 
@@ -267,6 +296,8 @@ public sealed class UnionEffectTests
             handle(action, context, cancellationToken);
 
         protected override object? ConcurrencyKey(LoadTrigger action) => key?.Invoke(action);
+
+        protected override bool ShouldRun(LoadTrigger action) => shouldRun?.Invoke(action) ?? base.ShouldRun(action);
 
         protected override void RegisterCases()
         {

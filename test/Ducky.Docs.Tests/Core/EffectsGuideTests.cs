@@ -64,6 +64,26 @@ public sealed class EffectsGuideTests
         }
         #endregion
 
+        #region effect-should-run
+        public sealed record ServerChanged(string Topic);
+
+        public sealed class RefreshParisEffect(IWeatherApi api) : Effect<ServerChanged>
+        {
+            public override Concurrency Policy => Concurrency.Switch;
+
+            // Other topics start no run, so they never cancel a weather read in flight.
+            protected override bool ShouldRun(ServerChanged action) => action.Topic == "weather";
+
+            public override Task Handle(ServerChanged action, EffectContext context, CancellationToken cancellationToken) =>
+                context.Run(
+                    started: new ForecastLoading("Paris"),
+                    work: token => api.GetForecastAsync("Paris", token),
+                    succeeded: forecast => new ForecastLoaded(forecast),
+                    failed: exception => new ForecastFailed("Paris", exception.Message),
+                    cancellationToken);
+        }
+        #endregion
+
         #region effect-group
         public sealed record ExportRequested(string Format);
 
@@ -165,6 +185,30 @@ public sealed class EffectsGuideTests
         store.State.Get<Weather>().Loading.ShouldBeEmpty();
         store.Failures.ShouldBeEmpty();
         store.Processed.Count(context => context.Action is ForecastFailed or ForecastLoaded).ShouldBe(2);
+    }
+
+    // Non-normative (#363): a topic ShouldRun declines starts no run, so it does not cancel the weather read in flight.
+    [Fact]
+    public async Task Effects_ShouldRunDeclines_ReadInFlightNotCancelled()
+    {
+        var weatherApi = new GatedWeatherApi();
+        await using var store = TestStore.Create(
+            ducky =>
+            {
+                ducky.ThrowOnUnhandledAction = false; // ServerChanged has no reducer here
+                ducky.AddSlice<WeatherSlice>().AddEffect<App.RefreshParisEffect>();
+            },
+            services => services.AddSingleton<IWeatherApi>(weatherApi));
+
+        await store.DispatchAsync(new App.ServerChanged("weather"));
+        await store.DispatchAsync(new App.ServerChanged("jobs"));
+        weatherApi.Calls.Count.ShouldBe(1);
+        weatherApi.Calls[0].Token.IsCancellationRequested.ShouldBeFalse();
+        weatherApi.Calls[0].Reply.SetResult(new Forecast("Paris", 20));
+        await store.Settled();
+
+        store.State.Get<Weather>().Forecasts["Paris"].ShouldBe(new Forecast("Paris", 20));
+        store.Failures.ShouldBeEmpty();
     }
 
     // Non-normative (M15-02): an exception from the work dispatches the failed action.
