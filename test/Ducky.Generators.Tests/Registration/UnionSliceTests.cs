@@ -592,6 +592,27 @@ public sealed class UnionSliceTests
             }
             """), "RegistrationUnionSlices", "RegistrationUnionEmit");
 
+    // #336: a DUCKY027 model carries its additional locations (PartialSite records) and still caches after an unrelated edit.
+    [Fact]
+    public void Caching_RegistrationUnionSlices_NotPartial_Cached()
+    {
+        var compilation = GeneratorHarness.Compile(Cart + $$"""
+            public static class Holder
+            {
+                public sealed class CartSlice : Ducky.Slice<Cart, CartAction>
+                {
+                {{Reduce}}
+                }
+            }
+            """);
+        var driver = DiagnosingHarness.Run(new RegistrationGenerator(), compilation, out _, out var diagnostics);
+        diagnostics.ShouldHaveSingleItem().AdditionalLocations.Count.ShouldBe(2);
+        var edited = compilation.AddSyntaxTrees(Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree.ParseText("internal static class UnrelatedEdit { }", GeneratorHarness.ParseOptions, cancellationToken: TestContext.Current.CancellationToken));
+        driver.RunGenerators(edited, TestContext.Current.CancellationToken).GetRunResult().Results.Single().TrackedSteps["RegistrationUnionSlices"]
+            .SelectMany(s => s.Outputs).Select(o => o.Reason)
+            .ShouldAllBe(r => r == IncrementalStepRunReason.Cached || r == IncrementalStepRunReason.Unchanged);
+    }
+
     // One diagnostic, no override emitted, and the output still compiles (the slice merely registers nothing).
     private static Diagnostic Diagnose(string source, out Compilation output)
     {

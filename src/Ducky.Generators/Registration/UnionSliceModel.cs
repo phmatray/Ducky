@@ -20,11 +20,13 @@ namespace Ducky.Generators.Registration;
 /// [Experimental] and [Obsolete] cases besides CS0612/CS0618), when <see cref="Rule"/> is null; otherwise that diagnostic,
 /// formatted with <see cref="Arguments"/>, at <see cref="Location"/>: DUCKY026 (not a union), DUCKY027 (not partial),
 /// DUCKY029 (a case dispatch never matches), DUCKY030 (file-local), DUCKY031 (a hand-written <c>RegisterCases</c>) or
-/// DUCKY032 (an error-obsolete case, union or constructor).
+/// DUCKY032 (an error-obsolete case, union or constructor). A DUCKY027 carries the declarations that lack <c>partial</c> in
+/// <see cref="Partial"/> (outermost first), its additional locations for the Ducky.CodeFixes fix (#336).
 /// </summary>
 internal sealed record UnionSliceModel(
     string Display, string HintName, string? Namespace, EquatableArray<string> Declarations, EquatableArray<string> Registrations,
-    DiagnosticDescriptor? Rule, EquatableArray<string> Arguments, Location Location, EquatableArray<string> Suppressed = default)
+    DiagnosticDescriptor? Rule, EquatableArray<string> Arguments, Location Location, EquatableArray<string> Suppressed = default,
+    EquatableArray<PartialSite> Partial = default)
 {
     private static readonly SymbolDisplayFormat _declaration = new(
         genericsOptions: SymbolDisplayGenericsOptions.IncludeTypeParameters,
@@ -101,7 +103,7 @@ internal sealed record UnionSliceModel(
             .Select(t => $"'{t.ToDisplayString()}'").ToList();
         if (notPartial.Count > 0)
         {
-            return Reported(RegistrationDiagnostics.NotPartial, string.Join(", ", notPartial));
+            return Reported(RegistrationDiagnostics.NotPartial, string.Join(", ", notPartial)) with { Partial = PartialSite.Of(chain, cancellationToken) };
         }
 
         // Dispatch matches an action's exact runtime type (ADR-0008): never an abstract type, an interface or object

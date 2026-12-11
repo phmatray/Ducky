@@ -10,6 +10,7 @@
       "**/*.cs"
     ],
     "test-projects": [
+      "../../test/Ducky.Draft.Generators.Tests/Ducky.Draft.Generators.Tests.csproj",
       "../../test/Ducky.Generators.Tests/Ducky.Generators.Tests.csproj"
     ],
     "additional-timeout": 5000,

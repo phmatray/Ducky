@@ -24,3 +24,8 @@ For example, this code is reported:
 
 Declare the type as `[Draftable] public partial record MyState(...)`. For a record struct, make it a `record class`, or
 keep editing it with `with`. For a file-local type, drop `file` (an `internal` type stays out of the public API).
+
+When `partial` is all that is missing (a non-partial `record class` that is not file-local), a code fix does it for you:
+on the type's name, the IDE offers **Make 'X' partial**, which also adds `partial` to each containing type that lacks it,
+so no DUCKY102 follows. A record struct, a plain class or a file-local type gets no fix (Visual Studio 17.7 and later
+offer fixes on a generator's diagnostics; other editors are not verified).

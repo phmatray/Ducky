@@ -235,7 +235,7 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
     {
         foreach (var model in models.OfType<UnionSliceModel>().Distinct().Where(m => m.Rule is not null))
         {
-            context.ReportDiagnostic(Diagnostic.Create(model.Rule!, model.Location, [.. model.Arguments.Items]));
+            context.ReportDiagnostic(Diagnostic.Create(model.Rule!, model.Location, model.Partial.Items.Select(s => s.Location), [.. model.Arguments.Items]));
         }
     }
 

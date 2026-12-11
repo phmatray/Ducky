@@ -16,6 +16,7 @@
     <Compile Include="../Shared.Generators/CodeWriter.cs" Link="Shared/CodeWriter.cs" />
     <Compile Include="../Shared.Generators/EquatableArray.cs" Link="Shared/EquatableArray.cs" />
     <Compile Include="../Shared.Generators/IdentifierSanitizer.cs" Link="Shared/IdentifierSanitizer.cs" />
+    <Compile Include="../Shared.Generators/PartialSite.cs" Link="Shared/PartialSite.cs" />
   </ItemGroup>
 
   <ItemGroup>

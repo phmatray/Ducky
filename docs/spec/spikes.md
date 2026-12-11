@@ -804,3 +804,42 @@ not installed on this machine, so no wasm publish or execution was done):
 and reader change across .NET and `ducky.js`, and an unproven (probably relink-only) browser-wasm story. Revisit if a
 real slice exceeds the inline threshold in practice, and then with Brotli, not Zstandard. Task 2 of #309 is therefore
 not done and no source file changed.
+
+## Code fixes on generator-reported diagnostics (#336)
+
+**Question.** DUCKY027 (Ducky.Generators) and DUCKY101/DUCKY102 (Ducky.Draft.Generators) are reported by source generators
+through `SourceProductionContext.ReportDiagnostic`, not by analyzers. Does a `CodeFixProvider` ever get them, so that a
+missing-`partial` fix can be offered?
+
+**Measured locally (2026-12-11, Roslyn Workspaces 5.12.0 in the test project, generators built on the 5.0.0 floor).** In an
+`AdhocWorkspace` whose project carries `RegistrationGenerator` as an analyzer reference, on a non-partial union slice nested
+in a non-partial class:
+
+- `Project.GetCompilationAsync` returns the compilation with the generated tree (one source-generated document), but its
+  `GetDiagnostics()` contains **no** DUCKY027: a compilation does not carry its generators' diagnostics.
+- The workspace keeps them apart, in `Project.GetSourceGeneratorDiagnosticsAsync`, which is **internal** (read by
+  reflection for the measurement only): it returns the DUCKY027, located in the user's document tree (the same
+  `SyntaxTree` as the document), not in a generated file.
+- Handed to `RegisterCodeFixesAsync` with that document, the diagnostic yields an action, and applying it gives source the
+  generator then accepts with no diagnostic. This is the seam the tests use (`test/Shared/GeneratorCodeFixVerifier.cs`):
+  the generator runs over the document's own compilation and its diagnostics of the fix's ids go to the provider, the way
+  the IDE passes them.
+
+**Not measured locally.** No IDE is available on this machine: Visual Studio, Rider and the C# Dev Kit were not tried, and
+the scratch-consumer step of the plan (loading the built `Ducky.CodeFixes.dll` in an editor) was not done.
+
+**What Roslyn's own source says (checked on `dotnet/roslyn` `main`, 2026-12-11).** The IDE's diagnostic service reads the
+internal API above through `GeneratorDiagnosticsPlaceholderAnalyzer`
+(`src/Workspaces/Core/Portable/Diagnostics/GeneratorDiagnosticsPlaceholderAnalyzer.cs`), a placeholder analyzer that
+reports the generator diagnostics of each document, and `DocumentAnalysisExecutor_Helpers.IsAnalyzerEnabledForProject`
+always enables it. `CodeFixService` offers fixes on them since dotnet/roslyn#67953 ("Allow code fixes for source generator
+diagnostics", milestone 17.7 P1, for issue #67354), pinned by `CodeFixServiceTests.TestGetFixesAsyncForGeneratorDiagnosticAsync`
+(`src/EditorFeatures/Test/CodeFixes/CodeFixServiceTests.cs`). So Visual Studio 17.7 and later should offer the fix; the
+Roslyn language server behind the C# Dev Kit shares that `Features` layer but was not checked, and Rider (its own host)
+was not checked at all.
+
+**Decision.** The fix is reachable through Roslyn's code-fix pipeline, so it ships (AC2, AC3) and no follow-up to move the
+reports into analyzers (AC4) is needed. The generators name the declarations that lack `partial` as the diagnostic's
+additional locations (`PartialSite`, a record so the models still compare by value and cache); `PartialCodeFix` adds
+`partial` there and decides nothing else. If an editor turns out not to surface generator diagnostics to fixes, the
+follow-up of AC4 is the remedy for that editor.
