@@ -41,6 +41,14 @@ Effects are created by the store, with their constructor dependencies from DI, a
 
 The policy applies per concurrency key. Without `ConcurrencyKey`, all runs of the effect share one slot. `LoadForecastEffect` keys by city, so a second `LoadForecast("Paris")` cancels the first, while `LoadForecast("Rome")` runs alongside. A key needs value equality, such as a string, a number or a record (DUCKY013).
 
+## Ignoring an action
+
+`ShouldRun` decides whether an action starts a run at all, before the policy sees it. An action it declines starts no run: under `Switch` it does not cancel the run in flight, under `Exhaust` it takes no slot, under `Queue` it waits for nothing. Returning early from `Handle` is too late for `Switch`, because the new run has already cancelled the old one.
+
+[!code-csharp[](../../../test/Ducky.Docs.Tests/Core/EffectsGuideTests.cs#effect-should-run)]
+
+`ShouldRun` runs on the store's draining thread, so keep it a cheap check of the action. A throw is reported as `EffectFailed` for that effect. In an effect over a union, it receives the union.
+
 ## Several actions in one class
 
 An `EffectGroup` registers one handler per action type in its constructor, each with its own policy and key:

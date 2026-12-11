@@ -127,6 +127,14 @@ internal sealed partial class Dispatcher
         try
         {
             BeginRun(effect, run);
+
+            // A declined action (#363) ends the run before its slot is installed, so it supersedes, occupies and waits
+            // for nothing; the finally disposes the slot it never installed.
+            if (!runner.ShouldRun(trigger.Action))
+            {
+                return;
+            }
+
             if (slot is not null)
             {
                 key = runner.Install(trigger.Action, slot, logger, out var prev);

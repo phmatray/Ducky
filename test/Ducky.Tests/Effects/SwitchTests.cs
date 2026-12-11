@@ -217,6 +217,62 @@ public sealed class SwitchTests
         store.State.Get<Seen>().Actions.ShouldBeEmpty();
     }
 
+    // #363: an action ShouldRun declines starts no run, so it neither supersedes the run in flight nor takes a slot.
+    [Fact]
+    public async Task Switch_DeclinedAction_DoesNotSupersedeRunInFlight()
+    {
+        var gate = new TaskCompletionSource();
+        List<(int Id, CancellationToken Token)> runs = [];
+        var effect = new SwitchHandler<Load>(
+            async (load, _, token) =>
+            {
+                runs.Add((load.Id, token));
+                await gate.Task.ConfigureAwait(false);
+            },
+            shouldRun: load => load.Id != 2);
+        var store = new DuckyStore([new SeenSlice()], NullLogger.Instance, effects: () => [(effect, false)]);
+
+        store.Dispatch(new Load(1));
+        store.Dispatch(new Load(2));
+        runs.Select(r => r.Id).ShouldBe([1]);
+        runs[0].Token.IsCancellationRequested.ShouldBeFalse();
+        store.Dispatcher.SlotCount.ShouldBe(1);
+
+        store.Dispatch(new Load(3));
+        runs.Select(r => r.Id).ShouldBe([1, 3]);
+        runs[0].Token.IsCancellationRequested.ShouldBeTrue();
+
+        gate.SetResult();
+        await store.WhenIdleAsync(TestContext.Current.CancellationToken);
+        store.Dispatcher.SlotCount.ShouldBe(0);
+        store.State.Get<Seen>().Actions.ShouldBe([new Load(1), new Load(2), new Load(3)]);
+    }
+
+    // #363: ShouldRun is user code inside the run's try/catch, like the key function: a throw is EffectFailed for that
+    // effect, its handler never runs and no slot is installed.
+    [Fact]
+    public async Task Switch_ShouldRunThrows_EffectFailedNoSlot()
+    {
+        var handled = false;
+        var effect = new SwitchHandler<Load>(
+            (_, _, _) =>
+            {
+                handled = true;
+                return Task.CompletedTask;
+            },
+            shouldRun: _ => throw new FormatException("filter"));
+        var store = new DuckyStore([new SeenSlice()], NullLogger.Instance, effects: () => [(effect, false)]);
+
+        store.Dispatch(new Load(1));
+
+        await store.WhenIdleAsync(TestContext.Current.CancellationToken);
+        handled.ShouldBeFalse();
+        store.Dispatcher.SlotCount.ShouldBe(0);
+        var actions = store.State.Get<Seen>().Actions;
+        actions.Count.ShouldBe(2);
+        actions[1].ShouldBeOfType<EffectFailed>().Exception.ShouldBeOfType<FormatException>();
+    }
+
     // Non-normative: the key is computed inside the run's own try/catch, so a throwing key function is EffectFailed for
     // that effect, its handler never runs and no slot is installed (the run disposes the CTS it never installed).
     [Fact]
