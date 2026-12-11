@@ -276,3 +276,21 @@ abstract Ducky.EffectGroup<TAction>.Handle(TAction action, Ducky.EffectContext! 
 Ducky.EffectGroup<TAction>
 Ducky.EffectGroup<TAction>.EffectGroup() -> void
 virtual Ducky.EffectGroup<TAction>.RegisterCases() -> void
+Ducky.DuckyBuilder.AddStateSource<TState, TSource>() -> Ducky.DuckyBuilder!
+Ducky.DuckyBuilder.AddStateSource<TState>() -> Ducky.DuckyBuilder!
+Ducky.SourcePublished<TState>
+Ducky.SourcePublished<TState>.Deconstruct(out TState! Value) -> void
+Ducky.SourcePublished<TState>.SourcePublished(TState! Value) -> void
+Ducky.SourcePublished<TState>.Value.get -> TState!
+Ducky.SourcePublished<TState>.Value.init -> void
+Ducky.StateSource<TState>
+Ducky.StateSource<TState>.Current.get -> TState?
+Ducky.StateSource<TState>.Publish(TState! value) -> void
+Ducky.StateSource<TState>.StateSource() -> void
+override Ducky.SourcePublished<TState>.Equals(object? obj) -> bool
+override Ducky.SourcePublished<TState>.GetHashCode() -> int
+override Ducky.SourcePublished<TState>.ToString() -> string!
+~Ducky.SourcePublished<TState>.<Clone>$() -> Ducky.SourcePublished<TState>!
+~Ducky.SourcePublished<TState>.Equals(Ducky.SourcePublished<TState>? other) -> bool
+~static Ducky.SourcePublished<TState>.operator !=(Ducky.SourcePublished<TState>? left, Ducky.SourcePublished<TState>? right) -> bool
+~static Ducky.SourcePublished<TState>.operator ==(Ducky.SourcePublished<TState>? left, Ducky.SourcePublished<TState>? right) -> bool

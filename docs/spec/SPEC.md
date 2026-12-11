@@ -582,6 +582,27 @@ The id index is a lazily built `FrozenDictionary<TKey,int>` cached per instance 
 
 ---
 
+### 5.11 State sources (Ducky#362)
+
+```csharp
+public class StateSource<TState> where TState : class       // register as a singleton; derive to make your own projection the source
+{
+    public TState? Current { get; }                          // null until the first Publish
+    public void Publish(TState value);                        // any thread; never blocks, runs no reducer
+}
+public sealed record SourcePublished<TState>(TState Value) where TState : class;
+
+public DuckyBuilder AddStateSource<TState>() where TState : class;                          // = AddStateSource<TState, StateSource<TState>>()
+public DuckyBuilder AddStateSource<TState, [DAM] TSource>() where TSource : StateSource<TState>; // TryAddSingleton<TSource>, StateSource<TState> → TSource,
+                                                                                          // Use<SourceFeed<TState>>() (idempotent)
+```
+
+- The internal `SourceFeed<TState>` middleware subscribes in its `InitializeAsync`, **then** reads `Current`, so no value published in between is lost. The first value is enqueued inline on the initializing caller with `Origin.System` (main queue, never vetoed), so it is reduced before `StoreInitialized`.
+- Later values: `Publish` stores `Current` and notifies each subscribed store, which only increments a counter and, on 0→1, queues one thread-pool work item without flowing the publisher's `ExecutionContext` (a new causal chain). That item is the store's only push loop: it keeps one `SourcePublished` queued or in flight, re-reads `Current` once it completes, and stops when the counter drains. A burst coalesces to its last value (last writer wins); the same reference is never dispatched twice in a row. The publisher never drains, never blocks, and a slow or failing store affects no other store.
+- The subscription is released by a registration on the store lifetime (§6.11 step 2), not on the init token, which an init timeout also cancels: once disposal begins nothing more is dispatched.
+- `Slice<TState>.Freeze` adds a reducer for `SourcePublished<TState>` that returns `Value`, unless the slice registered its own with `On<SourcePublished<TState>>` (which wins). Any other slice may handle `SourcePublished<TState>` to map the value into its own state.
+- Reconnection: a disconnected circuit keeps its store and its subscription, so a source-fed slice is current when the connection comes back. Ducky.Blazor ships no `CircuitHandler` (§3); re-reading effect-loaded slices on reconnect is an app-side `CircuitHandler` (`docs/guides/blazor/server-sources.md`, Ducky#364).
+
 ## 6. Core behaviour
 
 ### 6.1 Slice keys and registry

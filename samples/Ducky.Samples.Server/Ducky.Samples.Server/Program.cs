@@ -14,7 +14,9 @@ builder.Services.AddHealthChecks();
 builder.Services.AddScoped<CircuitHandler, CircuitPauser>();
 // PersistStorage.Server over the real MemoryDistributedCache; NameIdentifier (the default scope) comes from the cookie.
 builder.Services.AddDistributedMemoryCache();
-builder.Services.AddDuckySample();
+// The server feeds every circuit's store from one singleton source, published by a background service (SPEC §5.11).
+builder.Services.AddDuckySample(configure: ducky => ducky.AddStateSource<PulseState>());
+builder.Services.AddHostedService<PulseService>();
 builder.Services.AddSingleton<ServerProductCatalog>();
 builder.Services.AddSingleton<IProductCatalog>(sp => sp.GetRequiredService<ServerProductCatalog>());
 

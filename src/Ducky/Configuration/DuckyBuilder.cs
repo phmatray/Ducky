@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Ducky;
 
@@ -141,6 +142,34 @@ public sealed class DuckyBuilder
         ArgumentNullException.ThrowIfNull(instance);
         _effects[typeof(TEffect)] = new(_ => instance, CtorCheck: null);
         return this;
+    }
+
+    /// <summary>
+    /// Feeds every store from the singleton <see cref="StateSource{TState}"/>: each store receives its current value when it
+    /// initializes, then every later value, as <see cref="SourcePublished{TState}"/>. Registers the source as a singleton
+    /// unless it is already registered.
+    /// </summary>
+    /// <typeparam name="TState">The published value's type.</typeparam>
+    /// <returns>This builder.</returns>
+    public DuckyBuilder AddStateSource<TState>()
+        where TState : class => AddStateSource<TState, StateSource<TState>>();
+
+    /// <summary>
+    /// Feeds every store from the singleton <typeparamref name="TSource"/>, as
+    /// <see cref="AddStateSource{TState}"/> does. Registers <typeparamref name="TSource"/> as a singleton unless it is
+    /// already registered, and resolves <see cref="StateSource{TState}"/> to it. A second call for the same
+    /// <typeparamref name="TState"/> adds nothing.
+    /// </summary>
+    /// <typeparam name="TState">The published value's type.</typeparam>
+    /// <typeparam name="TSource">The source: <see cref="StateSource{TState}"/> or a class derived from it.</typeparam>
+    /// <returns>This builder.</returns>
+    public DuckyBuilder AddStateSource<TState, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TSource>()
+        where TState : class
+        where TSource : StateSource<TState>
+    {
+        Services.TryAddSingleton<TSource>();
+        Services.TryAddSingleton<StateSource<TState>>(static services => services.GetRequiredService<TSource>());
+        return Use<SourceFeed<TState>>();
     }
 
     /// <summary>Adds a rule run with the core rules at the first store resolution, on the final configuration.</summary>

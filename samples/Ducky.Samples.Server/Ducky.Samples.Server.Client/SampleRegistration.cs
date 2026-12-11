@@ -21,15 +21,20 @@ public static class SampleRegistration
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <param name="scope">The browser <see cref="BlazorOptions.Scope"/>; only the /wasm-user document sets one.</param>
-    public static IServiceCollection AddDuckySample(this IServiceCollection services, Func<IServiceProvider, CancellationToken, ValueTask<string?>>? scope = null) =>
-        services.AddDucky(ducky => ducky
-            .AddDuckyGenerated_Ducky_Samples_Server_Client()
-            .UseJson(SampleJson.Default)
-            .AddBlazor(options => (options.KeyPrefix, options.Scope) = (KeyPrefix, scope))
-            .UseDevTools(options =>
-            {
-                options.Name = "Ducky.Samples.Server";
-                options.ActionSanitizer = static (type, payload) => type == "draft/changed" ? JsonValue.Create("<redacted>") : payload;
-                options.StateSanitizer = static (key, state) => key == "draft" ? JsonValue.Create("<redacted>") : state;
-            }));
+    /// <param name="configure">What only one side adds, such as the server's <c>AddStateSource</c>.</param>
+    public static IServiceCollection AddDuckySample(this IServiceCollection services, Func<IServiceProvider, CancellationToken, ValueTask<string?>>? scope = null, Action<DuckyBuilder>? configure = null) =>
+        services.AddDucky(ducky =>
+        {
+            ducky
+                .AddDuckyGenerated_Ducky_Samples_Server_Client()
+                .UseJson(SampleJson.Default)
+                .AddBlazor(options => (options.KeyPrefix, options.Scope) = (KeyPrefix, scope))
+                .UseDevTools(options =>
+                {
+                    options.Name = "Ducky.Samples.Server";
+                    options.ActionSanitizer = static (type, payload) => type == "draft/changed" ? JsonValue.Create("<redacted>") : payload;
+                    options.StateSanitizer = static (key, state) => key == "draft" ? JsonValue.Create("<redacted>") : state;
+                });
+            configure?.Invoke(ducky);
+        });
 }

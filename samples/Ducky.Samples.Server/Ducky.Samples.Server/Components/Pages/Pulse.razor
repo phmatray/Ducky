@@ -1,0 +1,8 @@
+@page "/pulse"
+@rendermode InteractiveServer
+@inherits DuckyComponent<PulseState>
+
+<PageTitle>Pulse</PageTitle>
+<h1>Fed from the server</h1>
+@* A background service publishes to a StateSource; this circuit's store receives each value and re-renders this page. *@
+<p>Beat: <span data-testid="beat">@State.Beat</span></p>
