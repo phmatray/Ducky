@@ -1,4 +1,6 @@
 using Ducky.Generators.Analyzers.Structural;
+using Ducky.Generators.Tests.Infrastructure;
+using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Testing;
 using static Ducky.Generators.Tests.Structural.StructuralSources;
 using Verifier = Ducky.Generators.Tests.Infrastructure.AnalyzerVerifier<Ducky.Generators.StructuralAnalyzer>;
@@ -40,26 +42,42 @@ public sealed class DerivedPersistKeyTests
     public Task Ducky012_PinnedOrNotPersisted_NotReported(string source) => Verifier.VerifyAsync(Prelude + source);
 
     // The Persist<T>() arm (stage 12, P10): a Persist<TSlice> call of Ducky.Blazor on a slice that doesn't pin its Key,
-    // reported on the call, whatever its syntax.
+    // reported on the call, whatever its syntax, with the slice's declaration as additional location (the fix's target).
     private const string Slices = """
-        public sealed class CartSlice : Slice<S> { protected override S Initial => new(0); }
-        public sealed class CartStore : SliceStore<T2> { protected override T2 Initial => new(0); }
+        public sealed class {|#1:CartSlice|} : Slice<S> { protected override S Initial => new(0); }
+        public sealed class {|#2:CartStore|} : SliceStore<T2> { protected override T2 Initial => new(0); }
         public sealed class PinnedSlice : Slice<Hit> { public override string Key => "pinned"; protected override Hit Initial => new(0); }
 
         """;
 
-    public static TheoryData<string, string> CallReported => new()
+    public static TheoryData<string, string, int> CallReported => new()
     {
-        { "{|#0:d.Persist<CartSlice>()|};", "CartSlice" },
-        { "{|#0:d.Persist<CartStore>(static o => o.Version = 2)|};", "CartStore" },
-        { "{|#0:DuckyBlazorBuilderExtensions.Persist<CartSlice>(d)|};", "CartSlice" },
-        { "{|#0:d.AddSlice<CartSlice>().Persist<CartSlice>()|}.Persist<PinnedSlice>();", "CartSlice" },
+        { "{|#0:d.Persist<CartSlice>()|};", "CartSlice", 1 },
+        { "{|#0:d.Persist<CartStore>(static o => o.Version = 2)|};", "CartStore", 2 },
+        { "{|#0:DuckyBlazorBuilderExtensions.Persist<CartSlice>(d)|};", "CartSlice", 1 },
+        { "{|#0:d.AddSlice<CartSlice>().Persist<CartSlice>()|}.Persist<PinnedSlice>();", "CartSlice", 1 },
     };
 
     [Theory]
     [MemberData(nameof(CallReported))]
-    public Task Ducky012_PersistCallWithDerivedKey_Reported(string call, string slice) =>
-        Verifier.VerifyAsync(Blazor + Prelude + Slices + Configure(call), Verifier.Diagnostic(StructuralDiagnostics.DerivedPersistKey).WithLocation(0).WithArguments(slice));
+    public Task Ducky012_PersistCallWithDerivedKey_Reported(string call, string slice, int declaration) =>
+        Verifier.VerifyAsync(
+            Blazor + Prelude + Slices + Configure(call),
+            Verifier.Diagnostic(StructuralDiagnostics.DerivedPersistKey).WithLocation(0).WithLocation(declaration).WithArguments(slice));
+
+    // A slice of a referenced assembly has no declaration in this compilation: no additional location (nor a key for the
+    // fix, which has nothing to edit).
+    [Fact]
+    public Task Ducky012_PersistCallOnReferencedSlice_NoAdditionalLocation()
+    {
+        var library = GeneratorHarness.Compile("namespace Lib; public sealed record L(int N); public sealed class LibSlice : Ducky.Slice<L> { protected override L Initial => new(0); }");
+        using var image = new MemoryStream();
+        library.Emit(image, cancellationToken: TestContext.Current.CancellationToken).Success.ShouldBeTrue();
+        var test = Verifier.Test(Blazor + Prelude + Configure("{|#0:d.Persist<Lib.LibSlice>()|};"));
+        test.TestState.AdditionalReferences.Add(MetadataReference.CreateFromImage(image.ToArray()));
+        test.ExpectedDiagnostics.Add(Verifier.Diagnostic(StructuralDiagnostics.DerivedPersistKey).WithLocation(0).WithArguments("Lib.LibSlice"));
+        return test.RunAsync(TestContext.Current.CancellationToken);
+    }
 
     public static TheoryData<string> CallSilent => new()
     {

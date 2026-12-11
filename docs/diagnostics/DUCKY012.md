@@ -17,5 +17,11 @@ For example, this code is reported:
 ## How to fix it
 
 Pin the key by overriding it in the slice, as in `public override string Key => "cart";`, keeping the derived value
-when data was already stored under it. Pinned keys follow the same rules as derived ones: unique in the store
-(DUCKY304), and `@ducky/` is reserved for library slices.
+when data was already stored under it.
+
+A code fix does it for you: on the `[Persist]` attribute or the `Persist<T>()` call, the IDE offers **Pin key 'x'**,
+which inserts the override as the slice's first member with the exact key the slice has today, so nothing stored under
+it is lost. It is not offered for a generic slice (which must override `Key` anyway), nor for a slice declared in a
+referenced assembly or by a source generator.
+
+Pinned keys follow the same rules as derived ones: unique in the store (DUCKY304), and `@ducky/` is reserved for library slices.
