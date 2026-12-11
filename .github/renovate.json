@@ -25,14 +25,6 @@
       "matchStrings": ["<KnownWebAssemblySdkPack [^>]*WebAssemblySdkPackVersion=\"(?<currentValue>[^\"]+)\""],
       "depNameTemplate": "Microsoft.NET.Sdk.WebAssembly.Pack",
       "datasourceTemplate": "nuget"
-    },
-    {
-      "customType": "regex",
-      "description": "The e2e workflow installs the Playwright OS dependencies with the npm CLI of the Microsoft.Playwright pin (build/Build.CI.cs reads Directory.Packages.props), so the generated e2e.yml moves in the same PR and VerifyWorkflows stays green.",
-      "managerFilePatterns": ["/^\\.github/workflows/e2e\\.yml$/"],
-      "matchStrings": ["npx --yes playwright@(?<currentValue>[^ ]+) "],
-      "depNameTemplate": "Microsoft.Playwright",
-      "datasourceTemplate": "nuget"
     }
   ],
   "packageRules": [
