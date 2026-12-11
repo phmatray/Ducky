@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
+using System.Text.RegularExpressions;
 using Ducky.Generators.Analyzers.Structural;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -26,6 +27,16 @@ public sealed class StructuralAnalyzer : DiagnosticAnalyzer
     // symbol if that ever matters (a top-level dynamic is DUCKY005 anyway).
     private static readonly SymbolDisplayFormat _runtimeIdentity =
         SymbolDisplayFormat.FullyQualifiedFormat.AddMiscellaneousOptions(SymbolDisplayMiscellaneousOptions.ExpandValueTuple);
+
+    /// <summary>
+    /// The DUCKY012 property carrying the slice's derived key (ADR-0031) for the code fix, which never recomputes it;
+    /// present only when the fix has a declaration to edit: not for a generic slice, nor on a <c>Persist&lt;T&gt;()</c>
+    /// call whose slice is declared outside this compilation's source.
+    /// </summary>
+    internal const string KeyProperty = "Key";
+
+    // SliceKey.WordBoundary of the runtime (ADR-0031); Regex caches the parsed pattern.
+    private const string WordBoundary = "(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])";
 
     /// <inheritdoc />
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => StructuralDiagnostics.All;
@@ -189,21 +200,61 @@ public sealed class StructuralAnalyzer : DiagnosticAnalyzer
             context.ReportDiagnostic(Diagnostic.Create(
                 StructuralDiagnostics.DerivedPersistKey,
                 persist.ApplicationSyntaxReference!.GetSyntax(context.CancellationToken).GetLocation(),
+                DerivedKey(type),
                 type.ToDisplayString()));
         }
     }
 
     // DUCKY012, Persist<T>() arm: a Ducky.Blazor Persist<TSlice> call on a slice that doesn't pin its Key, reported on the
     // call. A type parameter has no Key of its own; an unresolved type argument (CS0246, an error type outside Slice<T>)
-    // is skipped. A resolved one outside Slice<T> is CS0311, and that call binds to an invalid operation.
+    // is skipped. A resolved one outside Slice<T> is CS0311, and that call binds to an invalid operation. The slice's
+    // declaration is the additional location when this compilation's source holds it: a location in another project's
+    // tree would fail the analyzer driver.
     private static void OnPersistCall(OperationAnalysisContext op, Symbols symbols)
     {
         var method = ((IInvocationOperation)op.Operation).TargetMethod;
         if (method.Name == "Persist" && Is(method.ContainingType, symbols.BlazorExtensions) &&
             method.TypeArguments[0] is INamedTypeSymbol slice && Closing(slice, symbols.Slice) is not null && !PinsKey(slice, symbols.Slice))
         {
-            op.ReportDiagnostic(Diagnostic.Create(StructuralDiagnostics.DerivedPersistKey, op.Operation.Syntax.GetLocation(), slice.ToDisplayString()));
+            var declaration = slice.Locations[0];
+            var local = declaration.SourceTree is not null && op.Compilation.ContainsSyntaxTree(declaration.SourceTree);
+            op.ReportDiagnostic(Diagnostic.Create(
+                StructuralDiagnostics.DerivedPersistKey,
+                op.Operation.Syntax.GetLocation(),
+                local ? [declaration] : null,
+                local ? DerivedKey(slice) : null,
+                slice.ToDisplayString()));
         }
+    }
+
+    // The KeyProperty of ADR-0031's derived key, the one SliceKey.FromType gives at run time: the type's metadata name
+    // prefixed by its containing types' names joined with '-', one Slice/Store/Reducers/Reducer suffix stripped when a
+    // name remains before it, then kebab-cased. None for a generic slice or one nested in a generic type: it must
+    // override Key (DUCKY302).
+    private static ImmutableDictionary<string, string?>? DerivedKey(INamedTypeSymbol type)
+    {
+        string? chain = null;
+        for (var current = type; current is not null; current = current.ContainingType)
+        {
+            if (current.Arity > 0)
+            {
+                return null;
+            }
+
+            chain = chain is null ? current.Name : current.Name + "-" + chain;
+        }
+
+        var name = chain!;
+        foreach (var suffix in new[] { "Slice", "Store", "Reducers", "Reducer" })
+        {
+            if (name.Length > suffix.Length && name.EndsWith(suffix, StringComparison.Ordinal))
+            {
+                name = name.Substring(0, name.Length - suffix.Length).TrimEnd('-');
+                break;
+            }
+        }
+
+        return ImmutableDictionary<string, string?>.Empty.Add(KeyProperty, Regex.Replace(name, WordBoundary, "-", RegexOptions.CultureInvariant).ToLowerInvariant());
     }
 
     // DUCKY005 OfActionType<T> arm (stage 16): Ducky.Reactive's filter matches the exact runtime type, reported on the

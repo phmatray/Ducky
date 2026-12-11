@@ -4,3 +4,8 @@ Ducky.CodeFixes.JsonContextCodeFix.JsonContextCodeFix() -> void
 override Ducky.CodeFixes.JsonContextCodeFix.FixableDiagnosticIds.get -> System.Collections.Immutable.ImmutableArray<string!>
 override Ducky.CodeFixes.JsonContextCodeFix.GetFixAllProvider() -> Microsoft.CodeAnalysis.CodeFixes.FixAllProvider?
 override Ducky.CodeFixes.JsonContextCodeFix.RegisterCodeFixesAsync(Microsoft.CodeAnalysis.CodeFixes.CodeFixContext context) -> System.Threading.Tasks.Task!
+Ducky.CodeFixes.PersistKeyCodeFix
+Ducky.CodeFixes.PersistKeyCodeFix.PersistKeyCodeFix() -> void
+override Ducky.CodeFixes.PersistKeyCodeFix.FixableDiagnosticIds.get -> System.Collections.Immutable.ImmutableArray<string!>
+override Ducky.CodeFixes.PersistKeyCodeFix.GetFixAllProvider() -> Microsoft.CodeAnalysis.CodeFixes.FixAllProvider?
+override Ducky.CodeFixes.PersistKeyCodeFix.RegisterCodeFixesAsync(Microsoft.CodeAnalysis.CodeFixes.CodeFixContext context) -> System.Threading.Tasks.Task!
