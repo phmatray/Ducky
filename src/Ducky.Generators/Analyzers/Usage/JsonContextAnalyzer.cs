@@ -31,9 +31,14 @@ public sealed class JsonContextAnalyzer : DiagnosticAnalyzer
     // A source-generation setting, not a serializer option: Combine drops nothing of it.
     private const string GenerationMode = "GenerationMode";
 
-    // typeof(Count?) is CS8639, so a reference type's nullable annotation never reaches a message.
+    /// <summary>The DUCKY006 property holding the missing type's fully-qualified name, which Ducky.CodeFixes reads.</summary>
+    internal const string TypeProperty = "Type";
+
+    // typeof(Count?) is CS8639, so a reference type's nullable annotation never reaches a message or the property.
     private static readonly SymbolDisplayFormat _typeFormat =
         SymbolDisplayFormat.CSharpErrorMessageFormat.RemoveMiscellaneousOptions(SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier);
+    private static readonly SymbolDisplayFormat _qualifiedFormat =
+        SymbolDisplayFormat.FullyQualifiedFormat.RemoveMiscellaneousOptions(SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier);
 
     /// <inheritdoc />
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = [UsageDiagnostics.NotCovered, UsageDiagnostics.OptionsDropped];
@@ -106,7 +111,8 @@ public sealed class JsonContextAnalyzer : DiagnosticAnalyzer
 
         foreach (var type in required.Where(t => !IsOpen(t) && !covered.Contains(t)))
         {
-            context.ReportDiagnostic(Diagnostic.Create(UsageDiagnostics.NotCovered, argument.Syntax.GetLocation(), type.ToDisplayString(_typeFormat)));
+            var properties = ImmutableDictionary<string, string?>.Empty.Add(TypeProperty, type.ToDisplayString(_qualifiedFormat));
+            context.ReportDiagnostic(Diagnostic.Create(UsageDiagnostics.NotCovered, argument.Syntax.GetLocation(), properties, type.ToDisplayString(_typeFormat)));
         }
     }
 

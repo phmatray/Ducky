@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Packed into analyzers/dotnet/cs of the Ducky package beside Ducky.Generators.dll (src/Ducky/Ducky.csproj), never on its
+       own. A separate assembly because it references Workspaces, which an analyzer assembly may not (RS1038, ADR-0038). -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Ducky.Generators.Tests" Key="$(DuckyPublicKey)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The diagnostic ids and properties the fixes read; the analyzer host loads both from the same folder. -->
+    <ProjectReference Include="../Ducky.Generators/Ducky.Generators.csproj" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" PrivateAssets="all" />
+  </ItemGroup>
+</Project>

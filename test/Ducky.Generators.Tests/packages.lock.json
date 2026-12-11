@@ -626,6 +626,9 @@
           "Microsoft.AspNetCore.Components.Web": "[11.0.1, )"
         }
       },
+      "ducky.codefixes": {
+        "type": "Project"
+      },
       "ducky.generators": {
         "type": "Project"
       },
