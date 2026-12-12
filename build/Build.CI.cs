@@ -13,21 +13,21 @@ using YamlDotNet.RepresentationModel;
 // runs Audit and Benchmarks (Build.Audit.cs, M16-01). No workflow runs mutation testing (ADR-0048): VerifyWorkflows fails on
 // one that does (MutationWorkflowViolations). The Docs target is in Build.Gates.cs.
 [DuckyGitHubActions("ci", GitHubActionsImage.UbuntuLatest, FetchDepth = 0,
-    OnPullRequestBranches = ["v2", "main"], OnPushBranches = ["v2", "main"],
+    OnPullRequestBranches = ["dev", "main"], OnPushBranches = ["dev", "main"],
     ConcurrencyGroup = "${{ github.workflow }}-${{ github.ref }}", ConcurrencyCancelInProgress = true,
     InvokedTargets = [nameof(Ci)])]
 [DuckyGitHubActions("ci-cross-windows", GitHubActionsImage.WindowsLatest,
-    OnPullRequestBranches = ["v2", "main"], OnPushBranches = ["v2", "main"],
+    OnPullRequestBranches = ["dev", "main"], OnPushBranches = ["dev", "main"],
     ConcurrencyGroup = "${{ github.workflow }}-${{ github.ref }}", ConcurrencyCancelInProgress = true,
     InvokedTargets = [nameof(Test), nameof(ConcurrencyTest)])]
 [DuckyGitHubActions("ci-cross-macos", GitHubActionsImage.MacOsLatest,
-    OnPullRequestBranches = ["v2", "main"], OnPushBranches = ["v2", "main"],
+    OnPullRequestBranches = ["dev", "main"], OnPushBranches = ["dev", "main"],
     ConcurrencyGroup = "${{ github.workflow }}-${{ github.ref }}", ConcurrencyCancelInProgress = true,
     InvokedTargets = [nameof(Test), nameof(ConcurrencyTest)])]
-[DuckyGitHubActions("e2e", GitHubActionsImage.UbuntuLatest, OnPullRequestBranches = ["v2", "main"],
-    OnPushBranches = ["v2", "main"], InvokedTargets = [nameof(E2E)])]
-[DuckyGitHubActions("aot", GitHubActionsImage.UbuntuLatest, OnPullRequestBranches = ["v2", "main"],
-    OnPushBranches = ["v2", "main"], InvokedTargets = [nameof(AotSmoke)])]
+[DuckyGitHubActions("e2e", GitHubActionsImage.UbuntuLatest, OnPullRequestBranches = ["dev", "main"],
+    OnPushBranches = ["dev", "main"], InvokedTargets = [nameof(E2E)])]
+[DuckyGitHubActions("aot", GitHubActionsImage.UbuntuLatest, OnPullRequestBranches = ["dev", "main"],
+    OnPushBranches = ["dev", "main"], InvokedTargets = [nameof(AotSmoke)])]
 [DuckyGitHubActions("nightly-e2e", GitHubActionsImage.UbuntuLatest, OnCronSchedule = "0 3 * * *", TimeoutMinutes = 90,
     EnableGitHubToken = true, WritePermissions = [GitHubActionsPermissions.Issues],
     ReadPermissions = [GitHubActionsPermissions.Contents, GitHubActionsPermissions.Actions],

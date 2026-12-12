@@ -20,7 +20,7 @@ using YamlDotNet.RepresentationModel;
 internal sealed partial class Build
 {
     private const string DocsRepositoryUrl = "https://github.com/phmatray/Ducky";
-    private const string DocsBranch = "v2";
+    private const string DocsBranch = "dev";
     private const string DocsSiteUrl = "https://phmatray.github.io/Ducky/docs/";
 
     // Pages under these prefixes are design records or sample projects, not user docs.
@@ -167,8 +167,8 @@ internal sealed partial class Build
         (string Expected, string Why)[] rendered =
         [
             ("<span class=\"tk-kw\">public</span> <span class=\"tk-kw\">int</span> <span class=\"tk-type\">X</span> =&gt; 1;\n<span class=\"tk-com\">// inner</span>", "the region's text, dedented, nested region lines dropped, highlighted"),
-            ("https://github.com/phmatray/Ducky/blob/v2/test/Ducky.Docs.Tests/A.cs#L4-L6", "the snippet's source lines"),
-            ("href=\"https://github.com/phmatray/Ducky/blob/v2/test/Ducky.Docs.Tests/A.cs\"", "a repository file as its GitHub URL"),
+            ("https://github.com/phmatray/Ducky/blob/dev/test/Ducky.Docs.Tests/A.cs#L4-L6", "the snippet's source lines"),
+            ("href=\"https://github.com/phmatray/Ducky/blob/dev/test/Ducky.Docs.Tests/A.cs\"", "a repository file as its GitHub URL"),
             ("href=\"../index.html\"", "a page link as its .html twin"),
             ("aria-current=\"page\">Guide <code>A</code>", "the current page in the ledger"),
             ("<a href=\"../diagnostics/DUCKY001.html\">Codes</a>", "a tab linking its first page"),
@@ -177,7 +177,7 @@ internal sealed partial class Build
             ("<title>Guide A</title>", "the plain-text title"),
             ("<code data-lang=\"razor\"><span class=\"tk-kw\">@inherits</span> <span class=\"tk-type\">DuckyComponent</span>", "a Razor region's text, highlighted as Razor"),
             ("<span class=\"tk-com\">@* the count *@</span>\n<span class=\"tk-kw\">@code</span>", "a Razor comment as a comment, the nested region's markers dropped"),
-            ("https://github.com/phmatray/Ducky/blob/v2/docs/tutorial/samples/App/Card.razor#L3-L7", "the Razor snippet's source lines"),
+            ("https://github.com/phmatray/Ducky/blob/dev/docs/tutorial/samples/App/Card.razor#L3-L7", "the Razor snippet's source lines"),
         ];
         foreach (var (expected, why) in rendered)
         {
@@ -189,8 +189,8 @@ internal sealed partial class Build
         var twin = clean.Files.GetValueOrDefault("guides/a.md") ?? "";
         (string Expected, string Why)[] markdownTwin =
         [
-            ("Source: https://github.com/phmatray/Ducky/blob/v2/test/Ducky.Docs.Tests/A.cs#L4-L6\n\n```csharp\npublic int X => 1;", "the snippet's source link, then the region's text"),
-            ("[the test](https://github.com/phmatray/Ducky/blob/v2/test/Ducky.Docs.Tests/A.cs)", "a repository file as its GitHub URL"),
+            ("Source: https://github.com/phmatray/Ducky/blob/dev/test/Ducky.Docs.Tests/A.cs#L4-L6\n\n```csharp\npublic int X => 1;", "the snippet's source link, then the region's text"),
+            ("[the test](https://github.com/phmatray/Ducky/blob/dev/test/Ducky.Docs.Tests/A.cs)", "a repository file as its GitHub URL"),
             ("[home](../index.md)", "a page link kept as its relative .md twin"),
         ];
         foreach (var (expected, why) in markdownTwin)
@@ -222,7 +222,7 @@ internal sealed partial class Build
         [
             ("<title>Old &amp; gone</title>", "an unlisted page, rendered, its entity decoded once in the plain-text title"),
             ("href=\"index.html\">the docs</a>", "a link to the docs folder as its index page"),
-            ("href=\"https://github.com/phmatray/Ducky/blob/v2/README.md#install\"", "a checked heading anchor into a repository Markdown file"),
+            ("href=\"https://github.com/phmatray/Ducky/blob/dev/README.md#install\"", "a checked heading anchor into a repository Markdown file"),
             ("[!code-csharp[](test/Ducky.Docs.Tests/A.cs#a-region)]", "an include inside a fenced block shown as written"),
             ("<span class=\"tk-kw\">var</span> a = <span class=\"tk-str\">&quot;&quot;&quot;\n    one", "a region of two raw strings shown whole, not unwrapped"),
         ];

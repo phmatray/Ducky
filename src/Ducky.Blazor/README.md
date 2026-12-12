@@ -64,7 +64,7 @@ A component that shows it and dispatches (add `@using Ducky.Blazor` to `_Imports
 - Prerender: https://phmatray.github.io/Ducky/docs/guides/blazor/prerender.html
 - Documentation: https://phmatray.github.io/Ducky/
 - Playground (a shop built with Ducky, running in the browser): https://phmatray.github.io/Ducky/playground/
-- Changelog: https://github.com/phmatray/Ducky/blob/v2/CHANGELOG.md
+- Changelog: https://github.com/phmatray/Ducky/blob/dev/CHANGELOG.md
 - Issues and source: https://github.com/phmatray/Ducky
 
 Ducky.Blazor is licensed under the Apache License 2.0.

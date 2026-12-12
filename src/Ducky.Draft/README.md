@@ -49,7 +49,7 @@ var next = board.Produce(draft =>
 
 - Guide: https://phmatray.github.io/Ducky/docs/guides/draft/produce.html
 - Documentation: https://phmatray.github.io/Ducky/
-- Changelog: https://github.com/phmatray/Ducky/blob/v2/CHANGELOG.md
+- Changelog: https://github.com/phmatray/Ducky/blob/dev/CHANGELOG.md
 - Issues and source: https://github.com/phmatray/Ducky
 
 Ducky.Draft is licensed under the Apache License 2.0.

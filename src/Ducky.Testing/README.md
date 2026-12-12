@@ -55,7 +55,7 @@ public sealed class CounterSliceTests
 
 - Guide: https://phmatray.github.io/Ducky/docs/guides/core/testing.html
 - Documentation: https://phmatray.github.io/Ducky/
-- Changelog: https://github.com/phmatray/Ducky/blob/v2/CHANGELOG.md
+- Changelog: https://github.com/phmatray/Ducky/blob/dev/CHANGELOG.md
 - Issues and source: https://github.com/phmatray/Ducky
 
 Ducky.Testing is licensed under the Apache License 2.0.

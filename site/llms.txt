@@ -54,5 +54,5 @@ Each docs page is published as HTML and as Markdown (the `.md` links below); [do
 
 ## Optional
 
-- [Specification](https://github.com/phmatray/Ducky/blob/v2/docs/spec/SPEC.md): invariants, threading contract, error model, quality gates
+- [Specification](https://github.com/phmatray/Ducky/blob/dev/docs/spec/SPEC.md): invariants, threading contract, error model, quality gates
 - [Source](https://github.com/phmatray/Ducky)

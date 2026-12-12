@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Branch protection for a solo maintainer (SPEC §20.2, ADR-0041). Idempotent: run it as often as you like.
-# Usage: build/protect-branch.sh [branch]   (v2 during development, main after the GA rename, §21)
+# Usage: build/protect-branch.sh [branch]   (dev, the default branch, §21)
 # Needs `gh` authenticated as a repository admin; the repository comes from the current checkout or GH_REPO.
 set -euo pipefail
 branch="${1:-v2}"
