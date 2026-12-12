@@ -72,7 +72,7 @@ Inject `TimeProvider` for every time operator, so tests can drive the clock.
 
 - Recipes (debounced search, polling, per-key switching): https://phmatray.github.io/Ducky/docs/guides/reactive/recipes.html
 - Documentation: https://phmatray.github.io/Ducky/
-- Changelog: https://github.com/phmatray/Ducky/blob/v2/CHANGELOG.md
+- Changelog: https://github.com/phmatray/Ducky/blob/dev/CHANGELOG.md
 - Issues and source: https://github.com/phmatray/Ducky
 
 Ducky.Reactive is licensed under the Apache License 2.0.

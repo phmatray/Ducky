@@ -8,7 +8,7 @@
 
 <p align="center">
   <a href="https://www.nuget.org/packages/Ducky"><img src="https://img.shields.io/nuget/vpre/Ducky?label=NuGet" alt="NuGet"></a>
-  <a href="https://github.com/phmatray/Ducky/actions/workflows/ci.yml?query=branch%3Av2"><img src="https://github.com/phmatray/Ducky/actions/workflows/ci.yml/badge.svg?branch=v2" alt="CI"></a>
+  <a href="https://github.com/phmatray/Ducky/actions/workflows/ci.yml?query=branch%3Adev"><img src="https://github.com/phmatray/Ducky/actions/workflows/ci.yml/badge.svg?branch=dev" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="License: Apache-2.0"></a>
 </p>
 

@@ -151,7 +151,7 @@
         },
         "ReleaseBranch": {
           "type": "string",
-          "description": "Branch releases come from; flipped to main by the GA rename PR (§21)"
+          "description": "Branch releases come from: dev, the default branch (§21)"
         },
         "ReleaseVersion": {
           "type": "string",

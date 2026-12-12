@@ -13,8 +13,8 @@ internal sealed partial class Build : FalloutBuild, IHasSolution, IConfigureGitH
 
     private Solution Solution => ((IHasSolution)this).Solution;
 
-    [Parameter("Branch releases come from; flipped to main by the GA rename PR (§21)")]
-    private readonly string ReleaseBranch = "v2";
+    [Parameter("Branch releases come from: dev, the default branch (§21)")]
+    private readonly string ReleaseBranch = "dev";
 
     [Parameter("MutationPr's base for Stryker --since (HEAD scores the uncommitted work); default origin/{ReleaseBranch}")]
     private readonly string? BaseRef;

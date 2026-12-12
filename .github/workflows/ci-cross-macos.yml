@@ -19,11 +19,11 @@ name: ci-cross-macos
 on:
   push:
     branches:
-      - v2
+      - dev
       - main
   pull_request:
     branches:
-      - v2
+      - dev
       - main
 
 concurrency:

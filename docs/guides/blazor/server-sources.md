@@ -54,4 +54,4 @@ and register it in the server project's `Program.cs`:
 
 [!code-csharp[](../../../test/Ducky.Docs.Tests/Blazor/ServerSourcesGuideTests.cs#reconnect-registration)]
 
-The [server sample](https://github.com/phmatray/Ducky/tree/v2/samples/Ducky.Samples.Server) runs the whole pattern on its `/pulse` page: a hosted service publishes a beat every second, and every open tab shows it.
+The [server sample](https://github.com/phmatray/Ducky/tree/dev/samples/Ducky.Samples.Server) runs the whole pattern on its `/pulse` page: a hosted service publishes a beat every second, and every open tab shows it.

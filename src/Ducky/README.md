@@ -57,7 +57,7 @@ var count = store.State.Get<Counter>().Value;             // 2
 - Getting started: https://phmatray.github.io/Ducky/docs/guides/core/getting-started.html
 - Playground (a shop built with Ducky, running in the browser): https://phmatray.github.io/Ducky/playground/
 - Migrating from Ducky 1.x: https://phmatray.github.io/Ducky/docs/migration/ducky-1x.html
-- Changelog: https://github.com/phmatray/Ducky/blob/v2/CHANGELOG.md
+- Changelog: https://github.com/phmatray/Ducky/blob/dev/CHANGELOG.md
 - Issues and source: https://github.com/phmatray/Ducky
 
 Ducky is licensed under the Apache License 2.0.
