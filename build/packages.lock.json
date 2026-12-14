@@ -4,24 +4,24 @@
     "net11.0": {
       "Fallout.Common": {
         "type": "Direct",
-        "requested": "[10.5.0, 10.5.0]",
-        "resolved": "10.5.0",
-        "contentHash": "cNTvzgS1GOr+MJoGHl2C1l8AehD6blTFxXbhdU4fuszuJ4GZCvRNmTCtzuOLAvo8OtCGmYqFJ/7ifV+rJGn6Ng==",
+        "requested": "[10.5.1, 10.5.1]",
+        "resolved": "10.5.1",
+        "contentHash": "V1F1/JW9jh0jNz7pyxth8iRHCV+JpEiXAr2ZZy96VTPJd3VryXXdjH/K6TA+OGyJ0ZHJf6uuJv8a1qjvde5ANQ==",
         "dependencies": {
           "Azure.Identity": "1.17.1",
           "Azure.Security.KeyVault.Certificates": "4.8.0",
           "Azure.Security.KeyVault.Keys": "4.8.0",
           "Azure.Security.KeyVault.Secrets": "4.8.0",
-          "Fallout.Build": "10.5.0",
-          "Fallout.Build.Shared": "10.5.0",
-          "Fallout.ProjectModel": "10.5.0",
-          "Fallout.Solution": "10.5.0",
-          "Fallout.Tooling": "10.5.0",
-          "Fallout.Utilities": "10.5.0",
-          "Fallout.Utilities.IO.Compression": "10.5.0",
-          "Fallout.Utilities.IO.Globbing": "10.5.0",
-          "Fallout.Utilities.Net": "10.5.0",
-          "Fallout.Utilities.Text.Json": "10.5.0",
+          "Fallout.Build": "10.5.1",
+          "Fallout.Build.Shared": "10.5.1",
+          "Fallout.ProjectModel": "10.5.1",
+          "Fallout.Solution": "10.5.1",
+          "Fallout.Tooling": "10.5.1",
+          "Fallout.Utilities": "10.5.1",
+          "Fallout.Utilities.IO.Compression": "10.5.1",
+          "Fallout.Utilities.IO.Globbing": "10.5.1",
+          "Fallout.Utilities.Net": "10.5.1",
+          "Fallout.Utilities.Text.Json": "10.5.1",
           "Glob": "1.1.9",
           "Microsoft.Build": "18.0.2",
           "Microsoft.Build.Framework": "18.0.2",
@@ -133,19 +133,19 @@
       },
       "Fallout.Build": {
         "type": "Transitive",
-        "resolved": "10.5.0",
-        "contentHash": "rZ+VM9/CPsnAKewiP8dzcuq5gqQi78yPSMtKwVHwV/40FWwmUAXY2JxVsoyQaTUpdfN6KJ5xwZM+FvOsXbXunw==",
+        "resolved": "10.5.1",
+        "contentHash": "4G3Q8hsaALUUC4a4j7Z9/nMskfuBruQ6nCGFJbhgR/cIKBj8d8dAdbK9X2Ip7IYl+nd5Ur053nVj9iVn6xQm+g==",
         "dependencies": {
-          "Fallout.Build.Shared": "10.5.0",
-          "Fallout.Core": "10.5.0",
-          "Fallout.ProjectModel": "10.5.0",
-          "Fallout.Solution": "10.5.0",
-          "Fallout.Tooling": "10.5.0",
-          "Fallout.Utilities": "10.5.0",
-          "Fallout.Utilities.IO.Globbing": "10.5.0",
-          "Fallout.Utilities.Net": "10.5.0",
-          "Fallout.Utilities.Text.Json": "10.5.0",
-          "Fallout.Utilities.Text.Yaml": "10.5.0",
+          "Fallout.Build.Shared": "10.5.1",
+          "Fallout.Core": "10.5.1",
+          "Fallout.ProjectModel": "10.5.1",
+          "Fallout.Solution": "10.5.1",
+          "Fallout.Tooling": "10.5.1",
+          "Fallout.Utilities": "10.5.1",
+          "Fallout.Utilities.IO.Globbing": "10.5.1",
+          "Fallout.Utilities.Net": "10.5.1",
+          "Fallout.Utilities.Text.Json": "10.5.1",
+          "Fallout.Utilities.Text.Yaml": "10.5.1",
           "Glob": "1.1.9",
           "Microsoft.Build": "18.0.2",
           "Microsoft.Build.Framework": "18.0.2",
@@ -167,30 +167,30 @@
       },
       "Fallout.Build.Shared": {
         "type": "Transitive",
-        "resolved": "10.5.0",
-        "contentHash": "sP9nMbJBsYVx+Dknnj856bDVm5I4csWWmgsoy8SmDOjAejpKwztUEbQLClkUL8s+RhmSiuVfovREqbq5mri2Wg==",
+        "resolved": "10.5.1",
+        "contentHash": "gJ9C0r5jajvi9oIhCtJOumBYR4DHJy0ASyGV41gRYrPpoWjQaGYDNcvGDPSZdPhzfOtKZPN0yhE3RTspkbccXw==",
         "dependencies": {
-          "Fallout.Utilities": "10.5.0"
+          "Fallout.Utilities": "10.5.1"
         }
       },
       "Fallout.Core": {
         "type": "Transitive",
-        "resolved": "10.5.0",
-        "contentHash": "QdRg+cp5vpXFqeLF89jfKTjg/8DN3kjc6/A8bExgVyIjukMgK1F4chhu3rPnzej8LEEn96xRzaZQSqivJdlKBw=="
+        "resolved": "10.5.1",
+        "contentHash": "jGiDK5hyKzV8iMz28mrY0nZi+e7xRcAYmUMEqR5rQTXwtODiNP/wmuhWcxgSmjfmZ1WPR/Plrynkoc9uynm50Q=="
       },
       "Fallout.Persistence.Solution": {
         "type": "Transitive",
-        "resolved": "10.5.0",
-        "contentHash": "UONzXTP947bRYEiScIQHoqwS497L0/UHv31ExhOwuFZfvKcdyvjfyQSVQXdrIAZXHH2mZIvRLMWo9axXuRiHHA=="
+        "resolved": "10.5.1",
+        "contentHash": "TMZKQ2Mvo40ZQrVT6Uujdjox6bBqNpiK5dT+oCSRCOCUSi055ILalpp9n/55YcoE7C3F7T57kzwry3TqT4/0Zg=="
       },
       "Fallout.ProjectModel": {
         "type": "Transitive",
-        "resolved": "10.5.0",
-        "contentHash": "J60ApXvqc+pYpzLYPPdack5K16QUIy7cd4ZJZf9p5YZ90geNepQwmAJEDMAHP+ilufg52Qb/ncXNKRCyDb3d/A==",
+        "resolved": "10.5.1",
+        "contentHash": "0HoLecrauXx3sYlAWYBQeRxgtqViyglskeBh3AVtwkr/EYrGFmTFu29Lmo+t4myNUFpi4J0mSPvK9cWPffFqSw==",
         "dependencies": {
-          "Fallout.Solution": "10.5.0",
-          "Fallout.Tooling": "10.5.0",
-          "Fallout.Utilities": "10.5.0",
+          "Fallout.Solution": "10.5.1",
+          "Fallout.Tooling": "10.5.1",
+          "Fallout.Utilities": "10.5.1",
           "Microsoft.Build": "18.0.2",
           "Microsoft.Build.Framework": "18.0.2",
           "Microsoft.Build.Locator": "1.7.8",
@@ -205,20 +205,20 @@
       },
       "Fallout.Solution": {
         "type": "Transitive",
-        "resolved": "10.5.0",
-        "contentHash": "6F1E/a+H2GMwqa0xpjTJmJalz0leYh4dj5P8yYZVSs6+aN7WMWye7RFlmL+tH8EfIUBkgt5U6m96jlNjnUpSxg==",
+        "resolved": "10.5.1",
+        "contentHash": "O451v0UeOV2rTXsr4EG7HaGkbu+LXfHKzlZhZbQpTGhKRxHlOH2YFXx0HDeMJ3+8tUIArq1OPtbAFUusouYJ2Q==",
         "dependencies": {
-          "Fallout.Persistence.Solution": "10.5.0",
-          "Fallout.Utilities": "10.5.0"
+          "Fallout.Persistence.Solution": "10.5.1",
+          "Fallout.Utilities": "10.5.1"
         }
       },
       "Fallout.Tooling": {
         "type": "Transitive",
-        "resolved": "10.5.0",
-        "contentHash": "wrcGUZpVbrAgheZi5gUFURGEASzM9GpqUStwWbnV5LxjS3CKgn3cCC4en9kmgO5v5y+LiY0eoUd11e80reQvVw==",
+        "resolved": "10.5.1",
+        "contentHash": "Rp95gGpaF1m+lGULw5Xwxx1d1MeOiudXFxMGpVbn0PO0+DIju8ZltetgWVDY3O0r05EarfqQUtRE+7BJHOhdLw==",
         "dependencies": {
-          "Fallout.Utilities": "10.5.0",
-          "Fallout.Utilities.Text.Json": "10.5.0",
+          "Fallout.Utilities": "10.5.1",
+          "Fallout.Utilities.Text.Json": "10.5.1",
           "NuGet.Frameworks": "7.9.0",
           "NuGet.Packaging": "7.9.0",
           "Serilog": "4.3.0",
@@ -227,49 +227,49 @@
       },
       "Fallout.Utilities": {
         "type": "Transitive",
-        "resolved": "10.5.0",
-        "contentHash": "5aTtrIyz3RjEitQpNzsLnm4gZdDV16uaazTJa71xZfNTfq3GYqzIh+Vmb0Qskax+KKq1oPPbO0pnlLaJgPSkrg=="
+        "resolved": "10.5.1",
+        "contentHash": "AIKE7ADAsoXJMDsKPpqj1O1x0Q2JcM+IMgqrOfPjfr6CeSm0ukU4BeMwQsZb8LqtW8fPwD2AdUuc3EXzbCnFCA=="
       },
       "Fallout.Utilities.IO.Compression": {
         "type": "Transitive",
-        "resolved": "10.5.0",
-        "contentHash": "whakhMCM5J+zg/eIOjTHBpsYe7KscqMImmlG9gvloHs8zUrLN7mVRH79h8fGrRcQ1pPGWHcQI3D2vM9NYdGDMg==",
+        "resolved": "10.5.1",
+        "contentHash": "HDSaZ4OyZNeajb6okiMdOSJK/YE59vXcV4Y/ixGSsIm0QAtrIJ8HJ73NUcdRbpsArIhZ88G/RFE/mZlmXjDqGg==",
         "dependencies": {
-          "Fallout.Utilities": "10.5.0",
+          "Fallout.Utilities": "10.5.1",
           "SharpCompress": "0.50.1"
         }
       },
       "Fallout.Utilities.IO.Globbing": {
         "type": "Transitive",
-        "resolved": "10.5.0",
-        "contentHash": "XmUv0ffrmHBBYPSMADaAp5YNtxuuPiXhv81v8lu59GOxZtOQfo4doDFnMyc3VdpvKfMgRO69q/Wslgi2dN5LuA==",
+        "resolved": "10.5.1",
+        "contentHash": "KPNAuplsgaDv4FlcJesltUQ/JnoZl8+k+7FtfBjnnBNtOIbBOQKr1ucld8rs0mFZ/Ib5eYb5k3hwbdDWp5Mong==",
         "dependencies": {
-          "Fallout.Utilities": "10.5.0",
+          "Fallout.Utilities": "10.5.1",
           "Glob": "1.1.9"
         }
       },
       "Fallout.Utilities.Net": {
         "type": "Transitive",
-        "resolved": "10.5.0",
-        "contentHash": "PvToJGuRqtIppkCON5HUm78+/Te2c0Xo5fSF2ZxSnQCpAK5O0nvzCw9YbY6rZHLZxOSWPtZs2Adn192N+/ZniA==",
+        "resolved": "10.5.1",
+        "contentHash": "0HIVZaudx7AMe4/ANiK9KA3X+vH4dbVjxN86O8LAeBFqKk7PEDe6wQydGNZj5snDpbRddVnqHoCD3jSYs+48Jg==",
         "dependencies": {
-          "Fallout.Utilities": "10.5.0"
+          "Fallout.Utilities": "10.5.1"
         }
       },
       "Fallout.Utilities.Text.Json": {
         "type": "Transitive",
-        "resolved": "10.5.0",
-        "contentHash": "Oet5Rc97QrDZwO3LSs9xYZalDbGYQB5mMRHDox3+JIFHlOZIG/6BtKRsWANs0kwXIUKVu9GrWI5J/aa3QgDEPg==",
+        "resolved": "10.5.1",
+        "contentHash": "KRC1Qau8RSzderNudiX1XIduyb9fyHVESk54gvX7A+IvX8RPCjQv3BWCcW89HK9omscJWAMPytm0OHHgnYrEww==",
         "dependencies": {
-          "Fallout.Utilities": "10.5.0"
+          "Fallout.Utilities": "10.5.1"
         }
       },
       "Fallout.Utilities.Text.Yaml": {
         "type": "Transitive",
-        "resolved": "10.5.0",
-        "contentHash": "JL1rDsu9WJjWoyFNMCMK8OWM95Yof+6g06JRsO7Mc0B1RgzuAIyW7/oIC23MlFVpSWjfKdXibmoS2E4qH+vYRA==",
+        "resolved": "10.5.1",
+        "contentHash": "GI9G1oqjHwmor9NqSR+zlqh0i4ESRsZ0rpg194ieuF5dlRLiSIGm0fV8xYBRlH0cLrRcGFEMWfdIcJGiBXZxbw==",
         "dependencies": {
-          "Fallout.Utilities": "10.5.0",
+          "Fallout.Utilities": "10.5.1",
           "YamlDotNet": "16.3.0"
         }
       },
