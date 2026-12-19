@@ -34,15 +34,15 @@
        lock files record it: without a pin, locked restore (CI=true) fails with NU1004 on any other 11.0.x SDK. Renovate
        bumps the value (.github/renovate.json); regenerate the lock files with it. -->
   <ItemGroup>
-    <KnownILLinkPack Update="@(KnownILLinkPack)" ILLinkPackVersion="11.0.0" />
+    <KnownILLinkPack Update="@(KnownILLinkPack)" ILLinkPackVersion="11.0.1" />
   </ItemGroup>
 
   <!-- The same hazard for the Web and BlazorWebAssembly SDKs (samples/): they add implicit Microsoft.AspNetCore.App.Internal.Assets
        and Microsoft.NET.Sdk.WebAssembly.Pack references at the running SDK's bundled patch, which the lock files record.
        Renovate bumps both values (.github/renovate.json); regenerate the lock files with them. -->
   <ItemGroup>
-    <KnownAspNetCorePack Update="@(KnownAspNetCorePack)" AspNetCorePackVersion="11.0.0" />
-    <KnownWebAssemblySdkPack Update="@(KnownWebAssemblySdkPack)" WebAssemblySdkPackVersion="11.0.0" />
+    <KnownAspNetCorePack Update="@(KnownAspNetCorePack)" AspNetCorePackVersion="11.0.1" />
+    <KnownWebAssemblySdkPack Update="@(KnownWebAssemblySdkPack)" WebAssemblySdkPackVersion="11.0.1" />
   </ItemGroup>
 
   <!-- In-repo generator consumers: generator assets never flow through a ProjectReference (R-PKG-5, §18). -->
