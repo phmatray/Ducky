@@ -73,7 +73,7 @@
     <PackageVersion Include="Fallout.Common" Version="[10.5.1]" />
     <PackageVersion Include="Fallout.Components" Version="[10.5.1]" />
     <!-- The Docs target's static documentation site (SPEC §19): Markdown to HTML. -->
-    <PackageVersion Include="Markdig" Version="1.6.0" />
+    <PackageVersion Include="Markdig" Version="1.7.1" />
 
     <!-- Build analyzers (SPEC §17.1). Verified to load in SDK 10.0.100's compiler (no CS9057); Renovate asks for approval and a 10.0.100 build on a bump. -->
     <PackageVersion Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="5.6.0" />
