@@ -1,15 +1,13 @@
 # VerifyWorkflows checks its gates (ReleaseWorkflowViolations in build/Build.Release.cs) and that its job names are unique
-# across workflows (SPEC §20.1, §20.2). release-please.yml creates the v* tag and dispatches this workflow on it: a tag made
-# with GITHUB_TOKEN starts no workflow by itself. A v* tag the maintainer pushes runs it too. publish waits for the gates and
-# for the nuget environment, refuses any ref but a v* tag, then pushes the uploaded packages with a short-lived
+# across workflows (SPEC §20.1, §20.2). Runs on the v* tag that release-please.yml creates when the release PR merges.
+# publish waits for the gates and for the nuget environment, then pushes the uploaded packages with a short-lived
 # trusted-publishing key. The nuget.org policy names this file: keep its name. Mutation testing is no job here (ADR-0048):
-# the maintainer runs dotnet run build.cs -- Mutation --strict-stages before merging the release PR (§21).
+# the maintainer runs the Mutation target before merging the release PR (§21).
 name: release
 
 on:
   push:
     tags: ['v*']
-  workflow_dispatch:
 
 permissions:
   contents: read

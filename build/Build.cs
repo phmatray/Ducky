@@ -38,6 +38,7 @@ internal sealed partial class Build(string[] args) : IsotopeBuild(args)
     private void Restore()
     {
         using var turn = Turn();
+        DotNet($"tool restore");
         DotNet($"restore {Solution} --locked-mode");
     }
 

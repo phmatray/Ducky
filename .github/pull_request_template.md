@@ -12,7 +12,7 @@ Closes #<!-- story issue -->
 - [ ] **Red:** the story's named tests (spec names verbatim) were committed failing first
 - [ ] **Green:** the least production code that makes them pass; no code without a failing test asking for it
 - [ ] **Refactor:** cleaned up with the tests green; `PublicAPI.Unshipped.txt` and XML docs in step
-- [ ] **Gate:** `./build.sh Ci` and `./build.sh MutationPr --base-ref HEAD` green locally
+- [ ] **Gate:** `dotnet run build.cs -- Ci` and `dotnet run build.cs -- MutationPr --base-ref HEAD` green locally
 
 ## Notes
 

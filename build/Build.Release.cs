@@ -833,8 +833,7 @@ internal sealed partial class Build
         _ => [],
     };
 
-    // §20.1: the hand-written release.yml keeps its gate in front of the push: v* tags only (release-please.yml dispatches it on the tag it created: a tag made with
-    // GITHUB_TOKEN starts no workflow; Publish refuses any other ref), the two jobs with full history,
+    // §20.1: the hand-written release.yml keeps its gate in front of the push: v* tags only, the two jobs with full history,
     // publish behind the gate job (no if, no continue-on-error) and the nuget environment's approval, running Publish
     // GitHubRelease unskipped. No mutation job (ADR-0048; MutationWorkflowViolations fails on one).
     private static IEnumerable<string> ReleaseWorkflowViolations(string workflow)
@@ -843,10 +842,10 @@ internal sealed partial class Build
         stream.Load(new StringReader(workflow));
         var root = stream.Documents.FirstOrDefault()?.RootNode;
 
-        if (YamlAt(root, "on") is not YamlMappingNode on || on.Children.Count != 2 || !on.Children.ContainsKey(new YamlScalarNode("workflow_dispatch"))
+        if (YamlAt(root, "on") is not YamlMappingNode on || on.Children.Count != 1
             || YamlScalars(YamlAt(on, "push", "tags")) is not ["v*"] || YamlAt(on, "push") is not YamlMappingNode { Children.Count: 1 })
         {
-            yield return "release.yml must run on v* tags (on: push: tags: ['v*']) and workflow_dispatch only";
+            yield return "release.yml must run on v* tags only (on: push: tags: ['v*'])";
         }
 
         (string Job, string Run, string[] Permissions)[] expected =
@@ -969,7 +968,6 @@ internal sealed partial class Build
             on:
               push:
                 tags: ['v*']
-              workflow_dispatch:
             jobs:
               release-gates:
                 steps:

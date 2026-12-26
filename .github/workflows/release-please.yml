@@ -1,6 +1,9 @@
 # On every push to dev, release-please keeps one release PR up to date (CHANGELOG.md and .release-please-manifest.json;
-# MinVer reads the package versions from the tag). Merging that PR creates the vX.Y.Z tag and the GitHub release, and this
-# workflow then starts release.yml on the tag, which runs the gates and publishes (SPEC §21, ADR-0053).
+# MinVer reads the package versions from the tag). Merging it creates the v* tag and the GitHub release, and the tag starts
+# release.yml, which runs the gates and publishes (SPEC §21, ADR-0053).
+# RELEASE_PLEASE_TOKEN is a fine-grained token of the maintainer (this repository only: contents, pull requests and issues,
+# read and write). GITHUB_TOKEN can't do this: its pull request and its tag start no workflow, so the required checks would
+# never report and nothing would be published, and the release-tags ruleset lets only the maintainer create a v* tag.
 name: release-please
 
 on:
@@ -21,22 +24,8 @@ jobs:
     name: release-please
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    permissions:
-      contents: write
-      pull-requests: write
-      # The `autorelease: pending` label of the release PR, by which release-please recognises it once merged.
-      issues: write
-      # gh workflow run
-      actions: write
     steps:
       - uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5
-        id: release
         with:
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN }}
           target-branch: dev
-      - name: 'Run: release.yml on the tag'
-        if: steps.release.outputs.release_created == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          TAG: ${{ steps.release.outputs.tag_name }}
-        run: gh workflow run release.yml --ref "$TAG"

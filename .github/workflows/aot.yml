@@ -22,17 +22,11 @@ jobs:
         with:
           path: ~/.nuget/packages
           key: ${{ runner.os }}-${{ hashFiles('global.json', '**/*.csproj', 'Directory.Packages.props') }}
-      - name: 'Setup: .NET SDK for the workload'
+      - name: 'Setup: .NET SDK'
         uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
       - name: 'Install: wasm-tools'
         run: dotnet workload install wasm-tools
-      - name: 'Setup: .NET SDK'
-        uses: actions/setup-dotnet@v6
-        with:
-          global-json-file: global.json
-      - name: 'Restore: dotnet tools'
-        run: dotnet tool restore
       - name: 'Run: AotSmoke'
         run: dotnet run build.cs -- AotSmoke

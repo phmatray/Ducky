@@ -30,7 +30,5 @@ jobs:
         uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
-      - name: 'Restore: dotnet tools'
-        run: dotnet tool restore
       - name: 'Run: Test, ConcurrencyTest'
         run: dotnet run build.cs -- Test ConcurrencyTest
