@@ -18,7 +18,7 @@
         "type": "Direct",
         "requested": "[11.0.1, )",
         "resolved": "11.0.1",
-        "contentHash": "MmTUI/yTN6WExXgBQrXjt9A0C8dvSTb6WxsHFjBi078hvD6OkdH4HlVoHn47EpwMBhRuu4nfw2+MFG90MzKrKg=="
+        "contentHash": "ip8/LkbVXCEuHXMQnySmDfEk0ggxwmpE91sv5gyiDr0V9YHocO2Sy0GqrT6RYunyuIMpIjse5To5t3mom8NtSg=="
       },
       "Microsoft.VisualStudio.Threading.Analyzers": {
         "type": "Direct",
