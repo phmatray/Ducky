@@ -9,6 +9,9 @@ namespace Ducky.Docs.Tests.Blazor;
 // The "Reacting to a change" snippet of docs/guides/blazor/render-modes.md.
 public sealed class WatchGuideTests : BunitContext
 {
+    // The 1 s default fails on a saturated runner before the first check runs ("Check count: 0").
+    public WatchGuideTests() => DefaultWaitTimeout = TimeSpan.FromSeconds(10);
+
     // The quick start's generated registration also registers ScanSlice, so DocsJson covers ScanState.
     public sealed record ScanState(long? LatestCompleteId);
 
