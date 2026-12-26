@@ -38,9 +38,9 @@
       },
       "Microsoft.NET.ILLink.Tasks": {
         "type": "Direct",
-        "requested": "[11.0.0, )",
-        "resolved": "11.0.0",
-        "contentHash": "gK2aq4XvChj5kvozpPHrkfKkr7zc5Z4xoTrJb4GPZzDEPMlCk0TX632bwY3LsWcX2UVcVRQBBGzsBGC2lq6YhA=="
+        "requested": "[11.0.1, )",
+        "resolved": "11.0.1",
+        "contentHash": "MmTUI/yTN6WExXgBQrXjt9A0C8dvSTb6WxsHFjBi078hvD6OkdH4HlVoHn47EpwMBhRuu4nfw2+MFG90MzKrKg=="
       },
       "Microsoft.VisualStudio.Threading.Analyzers": {
         "type": "Direct",
