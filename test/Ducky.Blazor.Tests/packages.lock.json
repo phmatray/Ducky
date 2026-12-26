@@ -199,15 +199,6 @@
           "Microsoft.Extensions.Validation": "11.0.1"
         }
       },
-      "Microsoft.AspNetCore.Components.WebAssembly.Authentication": {
-        "type": "Transitive",
-        "resolved": "11.0.1",
-        "contentHash": "d+6qN/Th51Z/ELh/66eK9N9woNe0WoToQcAyc8gGkk0hOvSyxzUZ+XSC97KmWrrgQ5PWaKBTURjBh8awmNtuPw==",
-        "dependencies": {
-          "Microsoft.AspNetCore.Components.Authorization": "11.0.1",
-          "Microsoft.AspNetCore.Components.Web": "11.0.1"
-        }
-      },
       "Microsoft.AspNetCore.Cryptography.Internal": {
         "type": "Transitive",
         "resolved": "11.0.1",
@@ -550,6 +541,16 @@
           "Microsoft.Extensions.Diagnostics": "11.0.1",
           "Microsoft.Extensions.Logging": "11.0.1",
           "Microsoft.JSInterop.WebAssembly": "11.0.1"
+        }
+      },
+      "Microsoft.AspNetCore.Components.WebAssembly.Authentication": {
+        "type": "CentralTransitive",
+        "requested": "[11.0.1, )",
+        "resolved": "11.0.1",
+        "contentHash": "d+6qN/Th51Z/ELh/66eK9N9woNe0WoToQcAyc8gGkk0hOvSyxzUZ+XSC97KmWrrgQ5PWaKBTURjBh8awmNtuPw==",
+        "dependencies": {
+          "Microsoft.AspNetCore.Components.Authorization": "11.0.1",
+          "Microsoft.AspNetCore.Components.Web": "11.0.1"
         }
       },
       "R3": {
