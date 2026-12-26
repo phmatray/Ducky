@@ -18,6 +18,8 @@ public sealed class WatchTests : BunitContext
 
     public WatchTests()
     {
+        // The 1 s default fails on a saturated runner before the first check runs ("Check count: 0").
+        DefaultWaitTimeout = TimeSpan.FromSeconds(10);
         Services.AddDucky(d => d.AddSlice<CounterSlice>().AddSlice<ItemsSlice>());
         Services.AddSingleton<ILoggerFactory>(new LoggerFactory([new FakeLoggerProvider(_collector)]));
         Services.AddSingleton(typeof(ILogger<>), typeof(Logger<>));
