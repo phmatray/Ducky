@@ -17,6 +17,8 @@ public sealed class DuckyComponentThreadingTests : BunitContext
 {
     public DuckyComponentThreadingTests()
     {
+        // The 1 s default fails on a saturated runner before the first check runs ("Check count: 0").
+        DefaultWaitTimeout = TimeSpan.FromSeconds(10);
         Services.AddSingleton<TimeProvider>(Time);
         Services.AddDucky(d => d.AddSlice<CounterSlice>().AddSlice<TimerSlice>().AddEffect<TimerEffect>());
     }

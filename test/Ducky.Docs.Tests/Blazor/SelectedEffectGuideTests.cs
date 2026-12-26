@@ -8,6 +8,9 @@ namespace Ducky.Docs.Tests.Blazor;
 // The "Reading only while a page shows the slice" snippets of docs/guides/core/effects.md (Ducky#366).
 public sealed class SelectedEffectGuideTests : BunitContext
 {
+    // The 1 s default fails on a saturated runner before the first check runs ("Check count: 0").
+    public SelectedEffectGuideTests() => DefaultWaitTimeout = TimeSpan.FromSeconds(10);
+
     // The quick start's generated registration also registers JobsSlice, so DocsJson covers JobsState.
     public sealed record JobsState(bool Known, string? View);
 
