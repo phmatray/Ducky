@@ -52,7 +52,7 @@
 
     <!-- Audit (SPEC §17.1): transitive pins of patched versions. 10.0.12 and 9.0.6 have high advisories (GHSA-846f-f764-76mx,
          GHSA-7hqp-7c5m-4vq6, GHSA-c399-9853-6jmj, GHSA-r955-8q5j-3h83), reached through Microsoft.AspNetCore.DataProtection
-         (Ducky.Blazor.Tests), the analyzer testing stack (the generator tests) and Fallout (build/); no src/ project uses them. -->
+         (Ducky.Blazor.Tests) and the analyzer testing stack (the generator tests); no src/ project uses them. -->
     <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="11.0.1" />
     <PackageVersion Include="System.Security.Cryptography.Xml" Version="11.0.1" />
 
@@ -69,9 +69,9 @@
     <!-- benchmarks/Ducky.Benchmarks (SPEC §17.1): the informational nightly Benchmarks target. -->
     <PackageVersion Include="BenchmarkDotNet" Version="0.15.8" />
 
-    <!-- Fallout build (SPEC §19, ADR-0035): exact pin. -->
-    <PackageVersion Include="Fallout.Common" Version="[10.5.1]" />
-    <PackageVersion Include="Fallout.Components" Version="[10.5.1]" />
+    <!-- The build (build.cs, SPEC §19, ADR-0053); YamlDotNet reads the workflows and docs/spec/tests.yaml. -->
+    <PackageVersion Include="Isotope.DotNet" Version="0.6.0" />
+    <PackageVersion Include="YamlDotNet" Version="18.1.2" />
     <!-- The Docs target's static documentation site (SPEC §19): Markdown to HTML. -->
     <PackageVersion Include="Markdig" Version="1.8.0" />
 

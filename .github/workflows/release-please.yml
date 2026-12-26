@@ -1,0 +1,42 @@
+# On every push to dev, release-please keeps one release PR up to date (CHANGELOG.md and .release-please-manifest.json;
+# MinVer reads the package versions from the tag). Merging that PR creates the vX.Y.Z tag and the GitHub release, and this
+# workflow then starts release.yml on the tag, which runs the gates and publishes (SPEC §21, ADR-0053).
+name: release-please
+
+on:
+  push:
+    branches: [dev]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Never cancel a run between the tag and the release.
+concurrency:
+  group: release-please
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    name: release-please
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pull-requests: write
+      # The `autorelease: pending` label of the release PR, by which release-please recognises it once merged.
+      issues: write
+      # gh workflow run
+      actions: write
+    steps:
+      - uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5
+        id: release
+        with:
+          target-branch: dev
+      - name: 'Run: release.yml on the tag'
+        if: steps.release.outputs.release_created == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ steps.release.outputs.tag_name }}
+        run: gh workflow run release.yml --ref "$TAG"

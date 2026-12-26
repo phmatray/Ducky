@@ -1,8 +1,8 @@
 # Hand-written (SPEC §20.1): VerifyWorkflows checks only its job name, unique across workflows (§20.2).
 # On a release, the Docs target renders the guides to artifacts/docs; the home page (site/) goes to the root of GitHub
 # Pages, the guides under docs/ and the Ducky Playground (samples/Ducky.Playground) under playground/. Ducky.Samples.Wasm is
-# the E2E and trimmed-AOT fixture only; it is not published. release.yml creates the GitHub release with
-# GITHUB_TOKEN, and an event raised by that token starts no workflow, so a successful release run also triggers this
+# the E2E and trimmed-AOT fixture only; it is not published. release-please.yml creates the GitHub release with
+# GITHUB_TOKEN, and an event raised by that token starts no workflow, so a successful release.yml run also triggers this
 # one; workflow_dispatch redeploys by hand.
 name: docs
 
@@ -44,7 +44,7 @@ jobs:
         with:
           global-json-file: global.json
       - name: 'Run: Docs'
-        run: ./build.sh Docs
+        run: dotnet run build.cs -- Docs
       # No wasm-tools workload: the playground publishes workload-free, the same build the E2E target verifies.
       - name: 'Publish: Playground'
         run: dotnet publish samples/Ducky.Playground/Ducky.Playground.csproj -c Release -o artifacts/playground

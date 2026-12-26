@@ -7,7 +7,7 @@ internal static class Property
 {
     /// <summary>
     /// Runs <paramref name="assert"/> over <paramref name="gen"/>. With DUCKY_PROPERTY_SEEDS set (the gated runs), each
-    /// seed of build/property-seeds.txt runs exactly once, on one thread; otherwise CsCheck samples randomly.
+    /// seed of test/property-seeds.txt runs exactly once, on one thread; otherwise CsCheck samples randomly.
     /// </summary>
     public static void Check<T>(Gen<T> gen, Action<T> assert)
     {
@@ -22,7 +22,7 @@ internal static class Property
         var seeds = Seeds().ToList();
         if (seeds.Count == 0)
         {
-            throw new InvalidOperationException("DUCKY_PROPERTY_SEEDS is set but build/property-seeds.txt has no seeds");
+            throw new InvalidOperationException("DUCKY_PROPERTY_SEEDS is set but test/property-seeds.txt has no seeds");
         }
 
         foreach (var seed in seeds)

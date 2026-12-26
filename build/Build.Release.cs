@@ -3,18 +3,12 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
-using Fallout.Common;
-using Fallout.Common.IO;
-using Fallout.Common.Tooling;
-using Fallout.Common.Utilities;
-using Serilog;
 using YamlDotNet.RepresentationModel;
-using static Fallout.Common.Tools.DotNet.DotNetTasks;
 
 // SPEC §3 (R-PKG-1, R-PKG-5, R-PKG-6), §17.9 and §19: Pack and PackageSmoke. PackageSmoke is staged (§17.9): this file
 // holds the step-1 checks and step 5 (the published consumers serve ducky.js); later consumers and assertions arrive with
 // their features.
-// SPEC §19, §20.1 and §21 (M16-03): the release targets Changelog, Publish, GitHubRelease, ReleaseGates and Release, and
+// SPEC §19, §20.1 and §21 (M16-03): the release targets Publish, GitHubRelease and ReleaseGates, and
 // the checks of the hand-written release.yml. Mutation is not a release job (ADR-0048): the maintainer runs Mutation
 // --strict-stages on the commit before tagging it (§21).
 internal sealed partial class Build
@@ -68,116 +62,116 @@ internal sealed partial class Build
     private AbsolutePath SmokeDirectory => RootDirectory / "test" / "Ducky.PackageSmoke";
 
     // Package validation (EnablePackageValidation, Directory.Build.props) runs inside `dotnet pack`, not for the tombstone.
-    private Target Pack => _ => _
-        .DependsOn(Compile)
-        .Executes(() =>
+    [Target, After(nameof(Compile))]
+    private void Pack()
+    {
+        using var turn = Turn();
+        Packages.DeleteDirectory();
+        Tombstones.DeleteDirectory();
+        DotNet($"pack {Solution} -c Release --no-build");
+        var violations = PackageSetViolations(MinVerVersion(), FileNames(Packages), FileNames(Tombstones))
+            .Concat(PackSelfCheck())
+            .ToList();
+        // §17.9 (M16-03b): Meziantou's validation tool over every package, offline (ReleaseGates adds the network rules).
+        violations.AddRange(PackageValidation(OfflineExcludedRules));
+        violations.ForEach(v => Log.Error(v));
+        Assert.True(violations.Count == 0, $"Pack: {violations.Count} violation(s)");
+    }
+
+    [Target, After(nameof(Pack))]
+    private void PackageSmoke()
+    {
+        using var turn = Turn();
+        var version = MinVerVersion();
+        (Artifacts / "smoke-packages").DeleteDirectory();
+
+        // Step 2: the nuspec and layout of every package.
+        var violations = NuspecViolations(
+                Packages.GlobFiles("*.nupkg").Select(PackageContent.Read).ToList(),
+                PackageContent.Read(Tombstones / TombstonePackage),
+                FileNames(Packages))
+            .Concat(NuspecSelfCheck())
+            .ToList();
+
+        // Step 3: the consumers' whole restore graph.
+        DotNet($"restore {SmokeSolution} -p:DuckyVersion={version}");
+        var graph = JsonDocument.Parse(string.Join('\n',
+            DotNet($"list {SmokeSolution} package --include-transitive --format json --no-restore", logOutput: false).Select(o => o.Text)));
+        violations.AddRange(ForbiddenPackages(graph, XElement.Load(SmokeSolution).Descendants("Project")
+            .Select(p => Path.GetFileNameWithoutExtension((string)p.Attribute("Path")!))).Concat(GraphSelfCheck()));
+
+        // Step 1: the consumers compile with TreatWarningsAsErrors. That does not reach an MSBuild <Warning>, so
+        // -warnaserror:DUCKY901 (which promotes nothing else) guards the negative case: no consumer without Mutty,
+        // the Ducky.Draft-only one included, may get DUCKY901 from Ducky.Draft's buildTransitive targets. -nodeReuse:false:
+        // MSBuild worker nodes left alive by a previous local run's Mutty variant still report DUCKY901 for the restored
+        // DraftOnly consumer (seen on SDK 10.0.401; a fresh node, as on CI, does not).
+        var exitCode = 0;
+        GeneratedCalls.ForEach(c => (SmokeDirectory / c.Consumer / "obj" / "Release").DeleteDirectory());
+        DotNet($"build {SmokeSolution} -c Release --no-restore -p:DuckyVersion={version} -warnaserror:DUCKY901 -nodeReuse:false",
+            exitHandler: p => exitCode = p.ExitCode);
+        if (exitCode != 0)
         {
-            Packages.DeleteDirectory();
-            Tombstones.DeleteDirectory();
-            DotNet($"pack {Solution} -c Release --no-build");
-            var violations = PackageSetViolations(MinVerVersion(), FileNames(Packages), FileNames(Tombstones))
-                .Concat(PackSelfCheck())
-                .ToList();
-            // §17.9 (M16-03b): Meziantou's validation tool over every package, offline (ReleaseGates adds the network rules).
-            violations.AddRange(PackageValidation(OfflineExcludedRules));
-            violations.ForEach(v => Log.Error(v));
-            Assert.True(violations.Count == 0, $"Pack: {violations.Count} violation(s)");
-        });
+            violations.Add($"{SmokeSolution.Name} failed to build (exit code {exitCode})");
+        }
 
-    private Target PackageSmoke => _ => _
-        .DependsOn(Pack)
-        .Executes(() =>
+        // Step 1, before the variants rebuild the Server consumer: a consumer compiling clean doesn't prove the packaged
+        // generator emitted its calls (a classification lost only in the package graph leaves the method empty).
+        foreach (var (consumer, calls) in exitCode == 0 ? GeneratedCalls : [])
         {
-            var version = MinVerVersion();
-            (Artifacts / "smoke-packages").DeleteDirectory();
+            violations.AddRange(GeneratedCallViolations(consumer, calls,
+                (SmokeDirectory / consumer / "obj" / "Release").GlobFiles("**/DuckyRegistrations.g.cs").Select(f => f.ReadAllText()).ToList()));
+        }
+        violations.AddRange(GeneratedCallSelfCheck());
 
-            // Step 2: the nuspec and layout of every package.
-            var violations = NuspecViolations(
-                    Packages.GlobFiles("*.nupkg").Select(PackageContent.Read).ToList(),
-                    PackageContent.Read(Tombstones / TombstonePackage),
-                    FileNames(Packages))
-                .Concat(NuspecSelfCheck())
+        // Step 5, before the variants re-restore the Server consumer on the fake Ducky.Blazor. A failed step-1 build is
+        // already a violation, so publishing the same consumers would only throw away the ones collected so far.
+        foreach (var consumer in exitCode == 0 ? PublishedConsumers : [])
+        {
+            var output = Artifacts / "smoke-publish" / consumer;
+            output.CreateOrCleanDirectory();
+            var publishExit = 0;
+            DotNet($"publish {SmokeDirectory / consumer} -c Release --no-restore -p:DuckyVersion={version} -o {output}",
+                exitHandler: p => publishExit = p.ExitCode);
+            violations.AddRange(publishExit != 0
+                ? [$"the {consumer} consumer failed to publish (exit code {publishExit})"]
+                : ServedDuckyJsViolations(consumer, FileNames(output)));
+        }
+        violations.AddRange(ServedDuckyJsSelfCheck());
+
+        // Step 4 and the step-1 variants: each must fail with its diagnostic, or build and print it when it is a warning
+        // (DUCKY901: TreatWarningsAsErrors does not reach an MSBuild <Warning>; its absence without Mutty is guarded by
+        // the step-1 build above). SmokeSingleton sets Lifetime = Singleton
+        // (DUCKY004 reaches the Blazor-only consumer only through Ducky's buildTransitive targets and analyzers).
+        (string Case, AbsolutePath Project, string Properties, string Expected)[] variants =
+        [
+            ("the Ducky.Blazor-only consumer plus the fake Ducky.Generator 1.0.292", SmokeDirectory / "BlazorOnly", "-p:SmokeLegacyGenerator=1.0.292", "error DUCKY900"),
+            ("the Ducky.Blazor-only consumer's Singleton variant", SmokeDirectory / "BlazorOnly", "-p:SmokeSingleton=true -warnaserror", "error DUCKY004"),
+            ("a consumer of the Ducky.Generator 2.0.0 tombstone", SmokeDirectory / "Tombstone", "", "error DUCKY900"),
+            ("the Server consumer on the fake Ducky.Blazor 1.0.292", SmokeDirectory / "Server", "-p:SmokeBlazorVersion=1.0.292", "error DUCKY902"),
+            ("the Server consumer's Singleton variant", SmokeDirectory / "Server", "-p:SmokeSingleton=true -warnaserror", "error DUCKY004"),
+            ("the Ducky.Draft-only consumer plus the fake Mutty 2.0.0", SmokeDirectory / "DraftOnly", "-p:SmokeMutty=2.0.0", "warning DUCKY901"),
+        ];
+        foreach (var (variant, project, properties, expected) in variants)
+        {
+            var variantExit = 0;
+            var output = DotNet($"build {project} -c Release -p:DuckyVersion={version} {properties:nq}",
+                    logOutput: false, exitHandler: p => variantExit = p.ExitCode)
+                .Select(o => o.Text)
                 .ToList();
-
-            // Step 3: the consumers' whole restore graph.
-            DotNet($"restore {SmokeSolution} -p:DuckyVersion={version}");
-            var graph = JsonDocument.Parse(string.Join('\n',
-                DotNet($"list {SmokeSolution} package --include-transitive --format json --no-restore", logOutput: false).Select(o => o.Text)));
-            violations.AddRange(ForbiddenPackages(graph, XElement.Load(SmokeSolution).Descendants("Project")
-                .Select(p => Path.GetFileNameWithoutExtension((string)p.Attribute("Path")!))).Concat(GraphSelfCheck()));
-
-            // Step 1: the consumers compile with TreatWarningsAsErrors. That does not reach an MSBuild <Warning>, so
-            // -warnaserror:DUCKY901 (which promotes nothing else) guards the negative case: no consumer without Mutty,
-            // the Ducky.Draft-only one included, may get DUCKY901 from Ducky.Draft's buildTransitive targets. -nodeReuse:false:
-            // MSBuild worker nodes left alive by a previous local run's Mutty variant still report DUCKY901 for the restored
-            // DraftOnly consumer (seen on SDK 10.0.401; a fresh node, as on CI, does not).
-            var exitCode = 0;
-            GeneratedCalls.ForEach(c => (SmokeDirectory / c.Consumer / "obj" / "Release").DeleteDirectory());
-            DotNet($"build {SmokeSolution} -c Release --no-restore -p:DuckyVersion={version} -warnaserror:DUCKY901 -nodeReuse:false",
-                exitHandler: p => exitCode = p.ExitCode);
-            if (exitCode != 0)
+            if (VariantViolation(variant, expected, variantExit, output) is { } violation)
             {
-                violations.Add($"{SmokeSolution.Name} failed to build (exit code {exitCode})");
+                // The error lines tell a failed restore (e.g. NU1101) from a missing diagnostic.
+                var errors = output.Where(line => line.Contains(": error ", StringComparison.Ordinal)).Distinct().ToList();
+                (errors.Count > 0 ? errors : output.TakeLast(20)).ToList().ForEach(line => Log.Warning("{Line}", line));
+                violations.Add(violation);
             }
+        }
+        violations.AddRange(VariantSelfCheck());
 
-            // Step 1, before the variants rebuild the Server consumer: a consumer compiling clean doesn't prove the packaged
-            // generator emitted its calls (a classification lost only in the package graph leaves the method empty).
-            foreach (var (consumer, calls) in exitCode == 0 ? GeneratedCalls : [])
-            {
-                violations.AddRange(GeneratedCallViolations(consumer, calls,
-                    (SmokeDirectory / consumer / "obj" / "Release").GlobFiles("**/DuckyRegistrations.g.cs").Select(f => f.ReadAllText()).ToList()));
-            }
-            violations.AddRange(GeneratedCallSelfCheck());
-
-            // Step 5, before the variants re-restore the Server consumer on the fake Ducky.Blazor. A failed step-1 build is
-            // already a violation, so publishing the same consumers would only throw away the ones collected so far.
-            foreach (var consumer in exitCode == 0 ? PublishedConsumers : [])
-            {
-                var output = Artifacts / "smoke-publish" / consumer;
-                output.CreateOrCleanDirectory();
-                var publishExit = 0;
-                DotNet($"publish {SmokeDirectory / consumer} -c Release --no-restore -p:DuckyVersion={version} -o {output}",
-                    exitHandler: p => publishExit = p.ExitCode);
-                violations.AddRange(publishExit != 0
-                    ? [$"the {consumer} consumer failed to publish (exit code {publishExit})"]
-                    : ServedDuckyJsViolations(consumer, FileNames(output)));
-            }
-            violations.AddRange(ServedDuckyJsSelfCheck());
-
-            // Step 4 and the step-1 variants: each must fail with its diagnostic, or build and print it when it is a warning
-            // (DUCKY901: TreatWarningsAsErrors does not reach an MSBuild <Warning>; its absence without Mutty is guarded by
-            // the step-1 build above). SmokeSingleton sets Lifetime = Singleton
-            // (DUCKY004 reaches the Blazor-only consumer only through Ducky's buildTransitive targets and analyzers).
-            (string Case, AbsolutePath Project, string Properties, string Expected)[] variants =
-            [
-                ("the Ducky.Blazor-only consumer plus the fake Ducky.Generator 1.0.292", SmokeDirectory / "BlazorOnly", "-p:SmokeLegacyGenerator=1.0.292", "error DUCKY900"),
-                ("the Ducky.Blazor-only consumer's Singleton variant", SmokeDirectory / "BlazorOnly", "-p:SmokeSingleton=true -warnaserror", "error DUCKY004"),
-                ("a consumer of the Ducky.Generator 2.0.0 tombstone", SmokeDirectory / "Tombstone", "", "error DUCKY900"),
-                ("the Server consumer on the fake Ducky.Blazor 1.0.292", SmokeDirectory / "Server", "-p:SmokeBlazorVersion=1.0.292", "error DUCKY902"),
-                ("the Server consumer's Singleton variant", SmokeDirectory / "Server", "-p:SmokeSingleton=true -warnaserror", "error DUCKY004"),
-                ("the Ducky.Draft-only consumer plus the fake Mutty 2.0.0", SmokeDirectory / "DraftOnly", "-p:SmokeMutty=2.0.0", "warning DUCKY901"),
-            ];
-            foreach (var (variant, project, properties, expected) in variants)
-            {
-                var variantExit = 0;
-                var output = DotNet($"build {project} -c Release -p:DuckyVersion={version} {properties:nq}",
-                        logOutput: false, exitHandler: p => variantExit = p.ExitCode)
-                    .Select(o => o.Text)
-                    .ToList();
-                if (VariantViolation(variant, expected, variantExit, output) is { } violation)
-                {
-                    // The error lines tell a failed restore (e.g. NU1101) from a missing diagnostic.
-                    var errors = output.Where(line => line.Contains(": error ", StringComparison.Ordinal)).Distinct().ToList();
-                    (errors.Count > 0 ? errors : output.TakeLast(20)).ToList().ForEach(line => Log.Warning("{Line}", line));
-                    violations.Add(violation);
-                }
-            }
-            violations.AddRange(VariantSelfCheck());
-
-            violations.ForEach(v => Log.Error(v));
-            Assert.True(violations.Count == 0, $"PackageSmoke: {violations.Count} violation(s)");
-            Log.Information("PackageSmoke: Ducky {Version} packages passed the step-1 and step-5 checks", version);
-        });
+        violations.ForEach(v => Log.Error(v));
+        Assert.True(violations.Count == 0, $"PackageSmoke: {violations.Count} violation(s)");
+        Log.Information("PackageSmoke: Ducky {Version} packages passed the step-1 and step-5 checks", version);
+    }
 
     // A variant expecting an error line must fail the build with it; one expecting a warning line must build and print it.
     private static string? VariantViolation(string variant, string expected, int exitCode, List<string> output)
@@ -742,79 +736,54 @@ internal sealed partial class Build
     // -rc.N and GA (or patch) tags release every stage: SpecTraceGate runs --strict-stages (§19).
     private static readonly Regex StrictTag = new(@"^v\d+\.\d+\.\d+(-rc\.\d+)?$", RegexOptions.CultureInvariant);
 
-    // git-cliff, from Conventional Commits (cliff.toml); not a dotnet tool, so release.yml installs a pinned binary.
-    private Target Changelog => _ => _
-        .Before(Publish)
-        .Executes(() =>
-        {
-            var cliff = OperatingSystem.IsWindows() ? "git-cliff.exe" : "git-cliff";
-            Assert.True(EnvironmentInfo.Paths.Any(p => File.Exists(Path.Combine(p, cliff))),
-                "Changelog: git-cliff is not on PATH; install it (https://git-cliff.org/docs/installation: `brew install git-cliff` or `cargo install git-cliff`)");
-            var version = ReleaseVersionOrDefault();
-            ProcessTasks.StartProcess("git-cliff", $"--tag v{version} -o CHANGELOG.md", RootDirectory).AssertZeroExitCode();
-            Artifacts.CreateDirectory();
-            ProcessTasks.StartProcess("git-cliff", $"--latest --strip header -o {Artifacts / "notes.md"}", RootDirectory).AssertZeroExitCode();
-        });
-
     // No DependsOn: in release.yml it pushes the packages release-gates built and uploaded, and a dependency would
     // rebuild the tree while the short-lived key is live. Every check runs before the key is read.
-    private Target Publish => _ => _
-        .After(Ci, E2E, AotSmoke, PackageSmoke)
-        .Executes(() =>
+    [Target, RunsAfter(nameof(Ci), nameof(E2E), nameof(AotSmoke), nameof(PackageSmoke))]
+    private void Publish()
+    {
+        using var turn = Turn();
+        FailOnViolations(nameof(Publish), ReleaseSelfCheck());
+        var tag = ReleaseTag();
+        FailOnViolations(nameof(Publish),
+            [.. PublishViolations(tag, ReleaseBranch, t => IsReachable(RootDirectory, t, ReleaseBranch), FileNames(Packages), FileNames(Tombstones))]);
+        var apiKey = Environment.GetEnvironmentVariable("NUGET_API_KEY");
+        Assert.True(!string.IsNullOrEmpty(apiKey), "Publish: NUGET_API_KEY is not set (release.yml bridges it from NuGet/login)");
+        // Each .nupkg push also pushes the .snupkg beside it; no committed nuget.config sets a push source.
+        foreach (var directory in PushedDirectories(tag!))
         {
-            FailOnViolations(nameof(Publish), ReleaseSelfCheck());
-            var tag = ReleaseTag();
-            FailOnViolations(nameof(Publish),
-                [.. PublishViolations(tag, ReleaseBranch, t => IsReachable(RootDirectory, t, ReleaseBranch), FileNames(Packages), FileNames(Tombstones))]);
-            var apiKey = EnvironmentInfo.GetVariable("NUGET_API_KEY");
-            Assert.True(!string.IsNullOrEmpty(apiKey), "Publish: NUGET_API_KEY is not set (release.yml bridges it from NuGet/login)");
-            // Each .nupkg push also pushes the .snupkg beside it; no committed nuget.config sets a push source.
-            foreach (var directory in PushedDirectories(tag!))
-            {
-                DotNet($"nuget push {Artifacts / directory / "*.nupkg"} --source {NuGetSource} --api-key {apiKey:r} --skip-duplicate");
-            }
-        });
+            DotNet($"nuget push {Artifacts / directory / "*.nupkg"} --source {NuGetSource} --api-key {apiKey:r} --skip-duplicate");
+        }
+    }
 
-    // --verify-tag: never let gh create a missing tag on the default branch. It opens no PR (§19).
-    private Target GitHubRelease => _ => _
-        .DependsOn(Publish, Changelog)
-        .Executes(() =>
-        {
-            var version = ReleaseVersionOrDefault();
-            var assets = string.Join(' ', Packages.GlobFiles("*").Select(f => f.ToString().DoubleQuoteIfNeeded()));
-            var prerelease = IsPrerelease(version) ? " --prerelease" : "";
-            ProcessTasks.StartProcess("gh", $"release create v{version} {assets:nq} --verify-tag --notes-file {Artifacts / "notes.md"}{prerelease:nq}",
-                RootDirectory).AssertZeroExitCode();
-        });
+    // release-please created the GitHub release with the tag (release-please.yml); this attaches the packages it announces.
+    [Target, After(nameof(Publish))]
+    private void GitHubRelease()
+    {
+        using var turn = Turn();
+        var assets = string.Join(' ', Packages.GlobFiles("*").Select(f => $"\"{f}\""));
+        Tool.Run("gh", $"release upload {ReleaseTag()} {assets:nq} --clobber").AssertZeroExitCode();
+    }
 
     // release.yml uploads artifacts/packages and artifacts/tombstone after it; SpecTraceGate (in Ci) is strict for -rc.N
-    // and GA tags when ReleaseGates or Release is invoked. §17.9 (M16-03b): the tag is pushed, so the validation tool also
+    // and GA tags when ReleaseGates is invoked. §17.9 (M16-03b): the tag is pushed, so the validation tool also
     // fetches every source-linked file from GitHub at its commit (rules 119 and 120) and reaches the project and repository
     // URLs (52): every default rule, nothing excluded.
-    private Target ReleaseGates => _ => _
-        .DependsOn(Ci, E2E, AotSmoke)
-        .Executes(() => FailOnViolations("ReleaseGates", [.. PackageValidation([])]));
+    [Target, After(nameof(Ci), nameof(E2E), nameof(AotSmoke))]
+    private void ReleaseGates()
+    {
+        using var turn = Turn();
+        FailOnViolations("ReleaseGates", [.. PackageValidation([])]);
+    }
 
-    // Local convenience only; release.yml splits it into two jobs (§20.1). No Mutation: the pre-tag run of §21 scored this
-    // commit before the tag existed.
-    private Target Release => _ => _
-        .DependsOn(ReleaseGates, Publish, GitHubRelease);
-
-    // The tag being released: the pushed tag in release.yml, else the one v* tag on HEAD (the local Release chain).
+    // The tag being released: the pushed tag in release.yml, else the one v* tag on HEAD (a local run).
     private string? ReleaseTag() =>
-        EnvironmentInfo.GetVariable("GITHUB_REF") is { } gitRef && gitRef.StartsWith("refs/tags/", StringComparison.Ordinal)
+        Environment.GetEnvironmentVariable("GITHUB_REF") is { } gitRef && gitRef.StartsWith("refs/tags/", StringComparison.Ordinal)
             ? gitRef["refs/tags/".Length..]
             : Git(RootDirectory, $"tag --points-at HEAD --list v*") is [var tag] ? tag : null;
 
-    private string ReleaseVersionOrDefault() =>
-        ReleaseVersion ?? (ReleaseTag() is { } tag && VersionTag.IsMatch(tag) ? tag[1..] : MinVerVersion());
-
     // SpecTraceGate's --strict: the switch, or a -rc.N/GA tag under ReleaseGates (§17.1, §19).
     private bool StrictSpecTrace =>
-        StrictStages || (InvokedTargets.Any(t => t.Name is nameof(ReleaseGates) or nameof(Release)) && ReleaseTag() is { } tag && StrictTag.IsMatch(tag));
-
-    // gh's --prerelease for -alpha.N and -rc.N (any SemVer prerelease).
-    private static bool IsPrerelease(string version) => version.Contains('-', StringComparison.Ordinal);
+        StrictStages || (new Params(Args).Targets.Any(t => t.Replace("-", "", StringComparison.Ordinal).Equals(nameof(ReleaseGates), StringComparison.OrdinalIgnoreCase)) && ReleaseTag() is { } tag && StrictTag.IsMatch(tag));
 
     private static string[] PushedDirectories(string tag) => tag == TombstoneTag ? ["packages", "tombstone"] : ["packages"];
 
@@ -840,7 +809,7 @@ internal sealed partial class Build
     // git merge-base --is-ancestor: 0 reachable, 1 not; any other exit (an unknown ref, no origin/{branch}) is an error.
     private static bool IsReachable(AbsolutePath repository, string tag, string branch)
     {
-        var exitCode = ProcessTasks.StartProcess("git", $"merge-base --is-ancestor {tag} origin/{branch}", repository, logOutput: false).AssertWaitForExit().ExitCode;
+        var exitCode = Tool.Run("git", $"merge-base --is-ancestor {tag} origin/{branch}", repository, logOutput: false).ExitCode;
         Assert.True(exitCode is 0 or 1, $"git merge-base --is-ancestor {tag} origin/{branch} failed (exit code {exitCode}): is origin/{branch} fetched?");
         return exitCode == 0;
     }
@@ -864,7 +833,8 @@ internal sealed partial class Build
         _ => [],
     };
 
-    // §20.1: the hand-written release.yml keeps its gate in front of the push: v* tags only, the two jobs with full history,
+    // §20.1: the hand-written release.yml keeps its gate in front of the push: v* tags only (release-please.yml dispatches it on the tag it created: a tag made with
+    // GITHUB_TOKEN starts no workflow; Publish refuses any other ref), the two jobs with full history,
     // publish behind the gate job (no if, no continue-on-error) and the nuget environment's approval, running Publish
     // GitHubRelease unskipped. No mutation job (ADR-0048; MutationWorkflowViolations fails on one).
     private static IEnumerable<string> ReleaseWorkflowViolations(string workflow)
@@ -873,15 +843,16 @@ internal sealed partial class Build
         stream.Load(new StringReader(workflow));
         var root = stream.Documents.FirstOrDefault()?.RootNode;
 
-        if (YamlAt(root, "on") is not YamlMappingNode on || on.Children.Count != 1 || YamlScalars(YamlAt(on, "push", "tags")) is not ["v*"] || YamlAt(on, "push") is not YamlMappingNode { Children.Count: 1 })
+        if (YamlAt(root, "on") is not YamlMappingNode on || on.Children.Count != 2 || !on.Children.ContainsKey(new YamlScalarNode("workflow_dispatch"))
+            || YamlScalars(YamlAt(on, "push", "tags")) is not ["v*"] || YamlAt(on, "push") is not YamlMappingNode { Children.Count: 1 })
         {
-            yield return "release.yml must run on v* tags only (on: push: tags: ['v*'])";
+            yield return "release.yml must run on v* tags (on: push: tags: ['v*']) and workflow_dispatch only";
         }
 
         (string Job, string Run, string[] Permissions)[] expected =
         [
-            ("release-gates", "./build.sh ReleaseGates", []),
-            ("publish", "./build.sh Publish GitHubRelease", ["contents: write", "id-token: write"]),
+            ("release-gates", "dotnet run build.cs -- ReleaseGates", []),
+            ("publish", "dotnet run build.cs -- Publish GitHubRelease", ["contents: write", "id-token: write"]),
         ];
         var jobs = YamlScalars(YamlAt(root, "jobs")).Select(j => j[..j.IndexOf(':', StringComparison.Ordinal)]).Order(StringComparer.Ordinal).ToList();
         if (!jobs.SequenceEqual(expected.Select(e => e.Job).Order(StringComparer.Ordinal)))
@@ -894,10 +865,10 @@ internal sealed partial class Build
             if (!steps.Any(s => YamlScalars(YamlAt(s, "uses")) is [var uses] && uses.StartsWith("actions/checkout@", StringComparison.Ordinal)
                     && YamlScalars(YamlAt(s, "with", "fetch-depth")) is ["0"]))
             {
-                yield return $"{job}: checkout must set fetch-depth: 0 (MinVer, git-cliff and the reachability check need full history)";
+                yield return $"{job}: checkout must set fetch-depth: 0 (MinVer and the reachability check need full history)";
             }
             var runs = steps.SelectMany(s => YamlScalars(YamlAt(s, "run"))).SelectMany(r => r.Split('\n')).Select(l => l.Trim()).ToList();
-            if (!runs.Contains(run, StringComparer.Ordinal) || runs.Any(r => r.StartsWith("./build.sh", StringComparison.Ordinal) && r != run))
+            if (!runs.Contains(run, StringComparer.Ordinal) || runs.Any(r => r.StartsWith("dotnet run", StringComparison.Ordinal) && r != run))
             {
                 yield return $"{job}: must run exactly {run} (no --skip, no other build invocation)";
             }
@@ -909,9 +880,9 @@ internal sealed partial class Build
             {
                 yield return $"{job}: must not set continue-on-error (a failing gate would count as a success)";
             }
-            if (steps.Any(s => YamlAt(s, "if") is not null && YamlScalars(YamlAt(s, "run")).Any(r => r.Contains("./build.sh", StringComparison.Ordinal))))
+            if (steps.Any(s => YamlAt(s, "if") is not null && YamlScalars(YamlAt(s, "run")).Any(r => r.Contains("dotnet run", StringComparison.Ordinal))))
             {
-                yield return $"{job}: the ./build.sh step must have no if (a skipped gate passes)";
+                yield return $"{job}: the dotnet run build.cs -- step must have no if (a skipped gate passes)";
             }
         }
 
@@ -949,10 +920,6 @@ internal sealed partial class Build
                  })
         {
             Expect(string.Join(", ", PushedDirectories(tag)) == expected, $"{tag} must push [{expected}], pushes [{string.Join(", ", PushedDirectories(tag))}]");
-        }
-        foreach (var (version, prerelease) in new[] { ("2.0.0-alpha.1", true), ("2.0.0-rc.2", true), ("2.0.0", false), ("2.0.1", false) })
-        {
-            Expect(IsPrerelease(version) == prerelease, $"{version} must {(prerelease ? "" : "not ")}be a prerelease");
         }
         foreach (var (tag, strict) in new[] { ("v2.0.0-alpha.1", false), ("v2.0.0-rc.1", true), ("v2.0.0", true), ("v2.0.1", true) })
         {
@@ -1002,13 +969,14 @@ internal sealed partial class Build
             on:
               push:
                 tags: ['v*']
+              workflow_dispatch:
             jobs:
               release-gates:
                 steps:
                   - uses: actions/checkout@v7
                     with:
                       fetch-depth: 0
-                  - run: ./build.sh ReleaseGates
+                  - run: dotnet run build.cs -- ReleaseGates
               publish:
                 needs: [release-gates]
                 environment: nuget
@@ -1019,7 +987,7 @@ internal sealed partial class Build
                   - uses: actions/checkout@v7
                     with:
                       fetch-depth: 0
-                  - run: ./build.sh Publish GitHubRelease
+                  - run: dotnet run build.cs -- Publish GitHubRelease
             """;
         var unplanted = ReleaseWorkflowViolations(workflow).ToList();
         Expect(unplanted.Count == 0, $"the unplanted release.yml must pass, got [{string.Join("; ", unplanted)}]");
@@ -1027,19 +995,19 @@ internal sealed partial class Build
         [
             ("publish without the nuget environment", "    environment: nuget\n", "", "publish: environment must be nuget"),
             ("publish not waiting for release-gates", "[release-gates]", "[]", "publish: needs must hold release-gates"),
-            ("a shallow checkout", "          fetch-depth: 0\n      - run: ./build.sh ReleaseGates", "          fetch-depth: 1\n      - run: ./build.sh ReleaseGates",
+            ("a shallow checkout", "          fetch-depth: 0\n      - run: dotnet run build.cs -- ReleaseGates", "          fetch-depth: 1\n      - run: dotnet run build.cs -- ReleaseGates",
                 "release-gates: checkout must set fetch-depth: 0"),
-            ("publish skipping targets", "./build.sh Publish GitHubRelease", "./build.sh Publish GitHubRelease --skip Restore", "publish: must run exactly ./build.sh Publish GitHubRelease"),
+            ("publish skipping targets", "dotnet run build.cs -- Publish GitHubRelease", "dotnet run build.cs -- Publish GitHubRelease --skip Restore", "publish: must run exactly dotnet run build.cs -- Publish GitHubRelease"),
             ("publish without id-token: write", "      id-token: write\n", "", "publish: permissions must be"),
-            ("a branch trigger", "tags: ['v*']", "branches: [v2]", "release.yml must run on v* tags only"),
+            ("a branch trigger", "tags: ['v*']", "branches: [v2]", "release.yml must run on v* tags"),
             ("a third job", "jobs:\n", "jobs:\n  extra:\n    steps: []\n", "release.yml must have exactly the jobs"),
             ("publish running after a failed gate", "    needs: [release-gates]\n", "    needs: [release-gates]\n    if: always()\n",
                 "publish: must have no if"),
             ("a gate job continuing on error", "  release-gates:\n", "  release-gates:\n    continue-on-error: true\n", "release-gates: must not set continue-on-error"),
-            ("a gate step continuing on error", "      - run: ./build.sh ReleaseGates\n", "      - run: ./build.sh ReleaseGates\n        continue-on-error: true\n",
+            ("a gate step continuing on error", "      - run: dotnet run build.cs -- ReleaseGates\n", "      - run: dotnet run build.cs -- ReleaseGates\n        continue-on-error: true\n",
                 "release-gates: must not set continue-on-error"),
-            ("a skipped gate step", "      - run: ./build.sh ReleaseGates\n", "      - run: ./build.sh ReleaseGates\n        if: false\n",
-                "release-gates: the ./build.sh step must have no if"),
+            ("a skipped gate step", "      - run: dotnet run build.cs -- ReleaseGates\n", "      - run: dotnet run build.cs -- ReleaseGates\n        if: false\n",
+                "release-gates: the dotnet run build.cs -- step must have no if"),
         ];
         foreach (var (workflowCase, from, to, expected) in workflows)
         {

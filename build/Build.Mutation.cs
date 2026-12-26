@@ -3,12 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
-using Fallout.Common;
-using Fallout.Common.IO;
-using Fallout.Common.Tooling;
-using Serilog;
 using YamlDotNet.Serialization;
-using static Fallout.Common.Tools.DotNet.DotNetTasks;
 
 // SPEC §17.8 and §19: MutationPr, Mutation, PropertyLong, and the stryker-config.json checks of ExclusionGate (§17.1).
 // Mutation testing is local only (ADR-0048): no GitHub workflow runs Mutation or MutationPr, VerifyWorkflows fails on one
@@ -32,70 +27,70 @@ internal sealed partial class Build
     private const string SinceMode = "since";
     private const string FullMode = "full";
 
-    [Parameter("Mutation: mutate only this project (repeatable); default every active mutated project")]
-    private readonly string[] Project = [];
+    // --project Ducky,Ducky.Blazor: Mutation mutates only these; default every active mutated project.
+    private string[] Project => Option("").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
-    // SPEC's `--strict` (§17.8, §19): Fallout 10.4 reserves `strict` (its execution planner then demands one total target
-    // order and fails every run of this build), so the switch is --strict-stages. SpecTraceGate shares it.
-    [Parameter("Every stage counts as active: Mutation mutates and checks all seven projects (§17.8; the pre-tag run of §21), SpecTraceGate fails on any inactive entry and checks all 32 invariants (-rc.N and GA tags, §19)")]
-    private readonly bool StrictStages;
+    // SPEC's `--strict` (§17.8, §19), --strict-stages: every stage counts as active. Mutation mutates and checks all seven
+    // projects (§17.8; the pre-tag run of §21), SpecTraceGate fails on any inactive entry and checks all 32 invariants
+    // (-rc.N and GA tags, §19).
+    private bool StrictStages => Flag();
 
     private AbsolutePath Manifest => RootDirectory / "docs" / "spec" / "tests.yaml";
 
     // A story's local check (ADR-0048): --since per active project; Stryker scores only the mutants of changed files, and a
     // diff without any is green, unless a test, shared-helper or build input changed (CanChangeResultsOf): that project gets
     // a full run (PlanProjects). Nothing relevant changed: no Stryker run at all.
-    private Target MutationPr => _ => _
-        .DependsOn(Compile)
-        .Executes(() =>
+    [Target, After(nameof(Compile))]
+    private void MutationPr()
+    {
+        using var turn = Turn();
+        var pr = PlanMutationPr();
+        if (pr.Plan is null)
         {
-            var pr = PlanMutationPr();
-            if (pr.Plan is null)
+            return;
+        }
+        var workspace = MutationWorkspace(pr.Since);
+        var changed = pr.Changed.Select(c => c.Path).ToList();
+        var failures = new List<string>();
+        foreach (var (project, mode, _) in pr.Plan)
+        {
+            var since = mode == SinceMode ? pr.Since : null;
+            var output = Artifacts / "mutation" / project;
+            if (Stryker(project, since, workspace, output, failures) is { } report)
             {
-                return;
+                CheckReport(project, since, report, changed, failures, Relative(output));
             }
-            var workspace = MutationWorkspace(pr.Since);
-            var changed = pr.Changed.Select(c => c.Path).ToList();
-            var failures = new List<string>();
-            foreach (var (project, mode, _) in pr.Plan)
-            {
-                var since = mode == SinceMode ? pr.Since : null;
-                var output = Artifacts / "mutation" / project;
-                if (Stryker(project, since, workspace, output, failures) is { } report)
-                {
-                    CheckReport(project, since, report, changed, failures, Relative(output));
-                }
-            }
-            failures.ForEach(f => Log.Error(f));
-            Assert.True(failures.Count == 0, $"MutationPr: {failures.Count} failure(s)");
-        });
+        }
+        failures.ForEach(f => Log.Error(f));
+        Assert.True(failures.Count == 0, $"MutationPr: {failures.Count} failure(s)");
+    }
 
     // Full run per active project (or --project), on the maintainer's machine or under act before a release (§21,
     // ADR-0048: no GitHub workflow runs mutation). Below 85% or with zero mutants the target fails; below the 90% target it
     // warns. The last line lists every score: a tag needs 100% on all seven with --strict-stages.
-    private Target Mutation => _ => _
-        .DependsOn(Compile)
-        .Executes(() =>
+    [Target, After(nameof(Compile))]
+    private void Mutation()
+    {
+        using var turn = Turn();
+        var failures = new List<string>();
+        var scores = new List<string>();
+        foreach (var project in MutationProjects(StrictStages))
         {
-            var failures = new List<string>();
-            var scores = new List<string>();
-            foreach (var project in MutationProjects(StrictStages))
+            var output = Artifacts / "mutation" / project;
+            var score = Stryker(project, null, RootDirectory, output, failures) is { } report
+                ? CheckReport(project, null, report, null, failures, Relative(output))
+                : null;
+            var shown = score?.ToString("F2", CultureInfo.InvariantCulture) ?? "none";
+            scores.Add($"{project} {shown}");
+            if (score < TargetScore)
             {
-                var output = Artifacts / "mutation" / project;
-                var score = Stryker(project, null, RootDirectory, output, failures) is { } report
-                    ? CheckReport(project, null, report, null, failures, Relative(output))
-                    : null;
-                var shown = score?.ToString("F2", CultureInfo.InvariantCulture) ?? "none";
-                scores.Add($"{project} {shown}");
-                if (score < TargetScore)
-                {
-                    Log.Warning("{Project}: mutation score {Score}% is below the {Target}% target", project, shown, TargetScore);
-                }
+                Log.Warning("{Project}: mutation score {Score}% is below the {Target}% target", project, shown, TargetScore);
             }
-            Log.Information("Mutation scores: {Scores}", string.Join(", ", scores));
-            failures.ForEach(f => Log.Error(f));
-            Assert.True(failures.Count == 0, $"Mutation: {failures.Count} failure(s)");
-        });
+        }
+        Log.Information("Mutation scores: {Scores}", string.Join(", ", scores));
+        failures.ForEach(f => Log.Error(f));
+        Assert.True(failures.Count == 0, $"Mutation: {failures.Count} failure(s)");
+    }
 
     // The active projects (all seven when strict), narrowed to --project.
     private List<string> MutationProjects(bool strict)
@@ -110,28 +105,28 @@ internal sealed partial class Build
     }
 
     // Nightly: long random CsCheck runs, covered projects and the SampleParallel models of Ducky.Concurrency.Tests.
-    private Target PropertyLong => _ => _
-        .DependsOn(Compile)
-        .Executes(() =>
+    [Target, After(nameof(Compile))]
+    private void PropertyLong()
+    {
+        using var turn = Turn();
+        var environment = new Dictionary<string, string>(EnvironmentVariables)
         {
-            var environment = new Dictionary<string, string>(EnvironmentInfo.Variables)
-            {
-                ["CsCheck_Iter"] = "100000",
-                ["DUCKY_REPEAT"] = "1",
-            };
-            environment.Remove("DUCKY_PROPERTY_SEEDS");
-            var results = Artifacts / "property-long";
-            results.CreateOrCleanDirectory();
-            DotNet($"test --solution {TestFilter} -c Release --no-build --report-trx --results-directory {results}",
-                environmentVariables: environment);
-            DotNet($"test --project {RootDirectory / "test" / ConcurrencyTests} -c Release --no-build --report-trx --results-directory {results}",
-                environmentVariables: environment);
-        });
+            ["CsCheck_Iter"] = "100000",
+            ["DUCKY_REPEAT"] = "1",
+        };
+        environment.Remove("DUCKY_PROPERTY_SEEDS");
+        var results = Artifacts / "property-long";
+        results.CreateOrCleanDirectory();
+        DotNet($"test --solution {TestFilter} -c Release --no-build --report-trx --results-directory {results}",
+            environment: environment);
+        DotNet($"test --project {RootDirectory / "test" / ConcurrencyTests} -c Release --no-build --report-trx --results-directory {results}",
+            environment: environment);
+    }
 
     // The projects whose manifest stage is at or below activeStage, or all seven when strict; the others are logged.
     private List<string> MutatedProjectsToRun(bool strict)
     {
-        Assert.FileExists(Manifest, "the staged test manifest (§24) holds activeStage and the projects: stages");
+        Assert.True(Manifest.FileExists(), "the staged test manifest (§24) holds activeStage and the projects: stages");
         var (activeStage, stages) = ManifestStages(Manifest.ReadAllText());
         Assert.True(stages.Count == MutatedProjects.Count && !stages.Except(MutatedProjects).Any(),
             $"{Relative(Manifest)}: projects: must be exactly {{ {Stages(MutatedProjects)} }} (§17.8); found {{ {Stages(stages)} }}");
@@ -214,7 +209,7 @@ internal sealed partial class Build
         // sockets live there too, and a macOS socket path is capped at 104 bytes (a longer one fails test discovery).
         var temp = (AbsolutePath)Path.Combine(OperatingSystem.IsWindows() ? Path.GetTempPath() : "/tmp", $"dks-{Guid.NewGuid():N}"[..12]);
         temp.CreateDirectory();
-        var environment = new Dictionary<string, string>(EnvironmentInfo.Variables)
+        var environment = new Dictionary<string, string>(EnvironmentVariables)
         {
             ["DUCKY_REPEAT"] = "1",
             ["DUCKY_PROPERTY_SEEDS"] = "1",
@@ -228,7 +223,7 @@ internal sealed partial class Build
         // --verbosity info on the command line, over any stryker-config.json key: SafeModeFailures reads the INF Safe Mode line.
         var log = DotNet($"stryker --test-runner mtp --verbosity info --reporter Progress --reporter Html --reporter Json --break-at 0 --output {output} {sinceArgument:nq}",
             workingDirectory: workspace / "src" / project,
-            environmentVariables: environment,
+            environment: environment,
             exitHandler: p => exitCode = p.ExitCode);
         temp.DeleteDirectory();
         if (exitCode != 0)
@@ -423,8 +418,8 @@ internal sealed partial class Build
             .. Git(workspace, $"-c core.quotePath=false ls-files --others --exclude-standard").Select(p => ('A', p))];
 
     // git's standard output lines; a non-zero exit fails the target.
-    private static List<string> Git(AbsolutePath directory, ArgumentStringHandler arguments) =>
-        ProcessTasks.StartProcess("git", arguments, directory, logOutput: false).AssertZeroExitCode().Output
+    private static List<string> Git(AbsolutePath directory, Arguments arguments) =>
+        Tool.Run("git", arguments, directory, logOutput: false).AssertZeroExitCode().Output
             .Where(o => o.Type == OutputType.Std)
             .Select(o => o.Text)
             .ToList();
@@ -442,7 +437,7 @@ internal sealed partial class Build
             || (path.StartsWith("test/", StringComparison.Ordinal) && path.Count(c => c == '/') == 1)
             || ((!path.Contains('/') || path.StartsWith("src/", StringComparison.Ordinal) || path.StartsWith("test/", StringComparison.Ordinal))
                 && (name.StartsWith("Directory.Build.", StringComparison.Ordinal) || name == "Directory.Packages.props"))
-            || path is "global.json" or "build/property-seeds.txt" or ".config/dotnet-tools.json";
+            || path is "global.json" or "test/property-seeds.txt" or ".config/dotnet-tools.json";
     }
 
     // The files src/<project>'s csproj links from outside it (src/Shared.Generators, SPEC §16.1), repository-relative:
@@ -453,7 +448,7 @@ internal sealed partial class Build
         return [.. XDocument.Load(directory / $"{project}.csproj").Descendants("Compile")
             .Select(c => ((string?)c.Attribute("Include"))?.Replace('\\', '/'))
             .Where(i => i?.StartsWith("../", StringComparison.Ordinal) == true)
-            .Select(i => workspace.GetUnixRelativePathTo((AbsolutePath)Path.GetFullPath(Path.Combine(directory, i!))).ToString())
+            .Select(i => workspace.GetRelativePathTo(directory / i!))
             .Order(StringComparer.Ordinal)];
     }
 
@@ -524,7 +519,7 @@ internal sealed partial class Build
                      "src/Ducky/Dispatcher.cs", "src/Ducky.Draft/Draft.cs", "src/Ducky/Ducky.csproj", "src/Ducky/stryker-config.json",
                      "test/Ducky.Tests/DispatchTests.cs", "test/Ducky.Concurrency.Tests/RaceTests.cs", "test/Shared/Interleaving.cs",
                      "test/BannedSymbols.txt", "Directory.Build.props", "Directory.Packages.props", "src/Directory.Build.targets",
-                     "test/Directory.Build.props", "global.json", ".config/dotnet-tools.json", "build/property-seeds.txt",
+                     "test/Directory.Build.props", "global.json", ".config/dotnet-tools.json", "test/property-seeds.txt",
                      "build/Build.Mutation.cs",
                  })
         {

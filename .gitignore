@@ -25,8 +25,8 @@ coverage*/
 node_modules/
 playwright-report/
 
-# Fallout run logs and caches
-.fallout/temp/
+# local-ci (act) secrets: never commit
+.secrets
 
 # Agent tooling: worktrees and local telemetry, never committed
 .claude/worktrees/

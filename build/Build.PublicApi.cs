@@ -3,17 +3,13 @@ using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
-using Fallout.Common;
-using Fallout.Common.IO;
-using Serilog;
-using static Fallout.Common.Tools.DotNet.DotNetTasks;
 
 // SPEC §17.10 and §19: PublicAPI tracking (RS0016/RS0017 are errors in Compile), release tracking of the generator
 // descriptors (AnalyzerReleases.*.md), ShipPublicApi and SetBaseline (§21: run after the GA push, never by the release PR).
 internal sealed partial class Build
 {
-    [Parameter("NuGet V3 flat-container base URL SetBaseline reads the latest Ducky GA from")]
-    private readonly string NuGetFlatContainer = "https://api.nuget.org/v3-flatcontainer/";
+    // --nuget-flat-container: the V3 flat container SetBaseline reads the latest Ducky GA from.
+    private string NuGetFlatContainer => Option("https://api.nuget.org/v3-flatcontainer/", "NugetFlatContainer");
 
     private const string PublicApiHeader = "#nullable enable";
     private const string RemovedPrefix = "*REMOVED*";
@@ -26,23 +22,25 @@ internal sealed partial class Build
     private AbsolutePath Planted => Artifacts / "planted";
     private AbsolutePath BuildProps => RootDirectory / "Directory.Build.props";
 
-    private Target ShipPublicApi => _ => _
-        .Executes(() =>
+    [Target]
+    private void ShipPublicApi()
+    {
+        using var turn = Turn();
+        FailOnViolations("ShipPublicApi", ShipPublicApiSelfCheck().ToList());
+        foreach (var file in ShipPublicApiIn(RootDirectory, ReleaseVersion ?? MinVerVersion()))
         {
-            FailOnViolations("ShipPublicApi", ShipPublicApiSelfCheck().ToList());
-            foreach (var file in ShipPublicApiIn(RootDirectory, ReleaseVersion ?? MinVerVersion()))
-            {
-                Log.Information("ShipPublicApi: updated {File}", Relative(file));
-            }
-        });
+            Log.Information("ShipPublicApi: updated {File}", Relative(file));
+        }
+    }
 
-    private Target SetBaseline => _ => _
-        .Executes(async () =>
-        {
-            FailOnViolations("SetBaseline", SetBaselineSelfCheck().ToList());
-            var version = await SetBaselineIn(NuGetFlatContainer, BuildProps);
-            Log.Information("SetBaseline: PackageValidationBaselineVersion={Version} in {File}", version, Relative(BuildProps));
-        });
+    [Target]
+    private async Task SetBaseline()
+    {
+        using var turn = Turn();
+        FailOnViolations("SetBaseline", SetBaselineSelfCheck().ToList());
+        var version = await SetBaselineIn(NuGetFlatContainer, BuildProps);
+        Log.Information("SetBaseline: PackageValidationBaselineVersion={Version} in {File}", version, Relative(BuildProps));
+    }
 
     // Writes PackageValidationBaselineVersion={latest 2.x GA in the flat container} into props; returns that version.
     private static async Task<string> SetBaselineIn(string flatContainer, AbsolutePath props)

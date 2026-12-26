@@ -1,11 +1,7 @@
 using System.Text.RegularExpressions;
-using Fallout.Common;
-using Fallout.Common.IO;
-using Serilog;
 using YamlDotNet.Core;
 using YamlDotNet.Serialization;
 using YamlDotNet.Serialization.NamingConventions;
-using static Fallout.Common.Tools.DotNet.DotNetTasks;
 
 // SPEC §4, §17.1 (Spec trace) and §19: SpecTraceGate over the staged docs/spec/tests.yaml (§24, PLAN P1).
 internal sealed partial class Build
@@ -23,27 +19,27 @@ internal sealed partial class Build
     // §4 catalogues INV-01..INV-32; --strict-stages checks all 32 (§17.1, §19).
     private static readonly string[] SpecInvariantIds = [.. Enumerable.Range(1, 32).Select(i => $"INV-{i:00}")];
 
-    private Target SpecTraceGate => _ => _
-        .DependsOn(Compile)
-        .Executes(() =>
-        {
-            // One run lists every .NET test project of the solution, Ducky.E2E included (§17.1).
-            var listed = ListedTests(DotNet($"test --solution {Solution} -c Release --no-build --list-tests", logOutput: false)
-                .Select(o => o.Text));
-            var testDirectory = RootDirectory / "test";
-            var unlisted = Solution.AllProjects
-                .Where(p => testDirectory.Contains(p.Path) && !listed.ContainsKey(p.Name))
-                .Select(p => $"{p.Name}: --list-tests reported no test assembly for this project");
-            var manifest = ParseManifest(Manifest.ReadAllText());
-            var violations = unlisted
-                .Concat(SpecTraceViolations(manifest, Spec.ReadAllText(), listed, StrictSpecTrace, SpecInvariantIds))
-                .Concat(SpecTraceSelfCheck())
-                .ToList();
-            violations.ForEach(v => Log.Error(v));
-            Assert.True(violations.Count == 0, $"SpecTraceGate: {violations.Count} violation(s)");
-            Log.Information("SpecTraceGate: {Count} manifest entries, activeStage {Stage}{Strict}", manifest.Tests.Count,
-                manifest.ActiveStage, StrictSpecTrace ? " (strict)" : "");
-        });
+    [Target, After(nameof(Compile))]
+    private void SpecTraceGate()
+    {
+        using var turn = Turn();
+        // One run lists every .NET test project of the solution, Ducky.E2E included (§17.1).
+        var listed = ListedTests(DotNet($"test --solution {Solution} -c Release --no-build --list-tests", logOutput: false)
+            .Select(o => o.Text));
+        var testDirectory = RootDirectory / "test";
+        var unlisted = Solution.AllProjects
+            .Where(p => testDirectory.Contains(p.Path) && !listed.ContainsKey(p.Name))
+            .Select(p => $"{p.Name}: --list-tests reported no test assembly for this project");
+        var manifest = ParseManifest(Manifest.ReadAllText());
+        var violations = unlisted
+            .Concat(SpecTraceViolations(manifest, Spec.ReadAllText(), listed, StrictSpecTrace, SpecInvariantIds))
+            .Concat(SpecTraceSelfCheck())
+            .ToList();
+        violations.ForEach(v => Log.Error(v));
+        Assert.True(violations.Count == 0, $"SpecTraceGate: {violations.Count} violation(s)");
+        Log.Information("SpecTraceGate: {Count} manifest entries, activeStage {Stage}{Strict}", manifest.Tests.Count,
+            manifest.ActiveStage, StrictSpecTrace ? " (strict)" : "");
+    }
 
     private sealed class TestManifest
     {

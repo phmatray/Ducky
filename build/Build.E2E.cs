@@ -1,10 +1,5 @@
 using System.Text.Json;
 using Ducky.E2E;
-using Fallout.Common;
-using Fallout.Common.IO;
-using Fallout.Common.Tooling;
-using Serilog;
-using static Fallout.Common.Tools.DotNet.DotNetTasks;
 
 // SPEC §17.1 (JS), §19 (E2E, E2EAllBrowsers): Playwright specs of test/Ducky.E2E, then, in Chromium, the 100% block
 // coverage gate of ducky.js over the CDP precise coverage the harness wrote for every page (JsBlockCoverage, linked from
@@ -16,33 +11,33 @@ internal sealed partial class Build
     private AbsolutePath E2EArtifacts => Artifacts / "e2e";
     private AbsolutePath DuckyJs => RootDirectory / "src" / "Ducky.Blazor" / "wwwroot" / "ducky.js";
 
-    private Target E2E => _ => _
-        .DependsOn(Compile)
-        .Executes(() =>
-        {
-            var selfCheck = JsCoverageSelfCheck().ToList();
-            selfCheck.ForEach(v => Log.Error(v));
-            Assert.True(selfCheck.Count == 0, $"E2E: {selfCheck.Count} self-check violation(s)");
+    [Target, After(nameof(Compile))]
+    private void E2E()
+    {
+        using var turn = Turn();
+        var selfCheck = JsCoverageSelfCheck().ToList();
+        selfCheck.ForEach(v => Log.Error(v));
+        Assert.True(selfCheck.Count == 0, $"E2E: {selfCheck.Count} self-check violation(s)");
 
-            // Cleaned first: a file left by an earlier run would feed the gate old counts.
-            var coverage = E2EArtifacts / "js-coverage";
-            coverage.CreateOrCleanDirectory();
-            RunE2E(PublishSamples(), "chromium", coverage);
+        // Cleaned first: a file left by an earlier run would feed the gate old counts.
+        var coverage = E2EArtifacts / "js-coverage";
+        coverage.CreateOrCleanDirectory();
+        RunE2E(PublishSamples(), "chromium", coverage);
 
-            var violations = JsCoverageViolations(coverage.GlobFiles("*.json").Select(f => f.ReadAllText()), DuckyJs.ReadAllText()).ToList();
-            violations.ForEach(v => Log.Error(v));
-            Assert.True(violations.Count == 0, $"E2E: {violations.Count} ducky.js block(s) below 100% block coverage");
-        });
+        var violations = JsCoverageViolations(coverage.GlobFiles("*.json").Select(f => f.ReadAllText()), DuckyJs.ReadAllText()).ToList();
+        violations.ForEach(v => Log.Error(v));
+        Assert.True(violations.Count == 0, $"E2E: {violations.Count} ducky.js block(s) below 100% block coverage");
+    }
 
     // Functional only: block coverage is a Chromium (CDP) measurement.
-    private Target E2EAllBrowsers => _ => _
-        .DependsOn(Compile)
-        .Executes(() =>
-        {
-            var samples = PublishSamples();
-            RunE2E(samples, "firefox");
-            RunE2E(samples, "webkit");
-        });
+    [Target, After(nameof(Compile))]
+    private void E2EAllBrowsers()
+    {
+        using var turn = Turn();
+        var samples = PublishSamples();
+        RunE2E(samples, "firefox");
+        RunE2E(samples, "webkit");
+    }
 
     // Each sample of Ducky.slnx, published for PublishedHost (test/Ducky.E2E) to start from $DUCKY_SAMPLES_DIR/<name>/. An
     // Interactive Auto .Client project is published inside its server app, never on its own.
@@ -60,9 +55,9 @@ internal sealed partial class Build
     // MTP syntax (§19); the harness reads the browser from DUCKY_BROWSER and writes coverage only when given a directory.
     private void RunE2E(AbsolutePath samples, string browser, AbsolutePath? coverage = null)
     {
-        ProcessTasks.StartProcess("pwsh", $"{E2EProject.Parent / "bin" / "Release" / "net11.0" / "playwright.ps1"} install --with-deps {browser}")
+        Tool.Run("pwsh", $"{E2EProject.Parent / "bin" / "Release" / "net11.0" / "playwright.ps1"} install --with-deps {browser}")
             .AssertZeroExitCode();
-        var environment = new Dictionary<string, string>(EnvironmentInfo.Variables)
+        var environment = new Dictionary<string, string>(EnvironmentVariables)
         {
             ["DUCKY_BROWSER"] = browser,
             ["DUCKY_SAMPLES_DIR"] = samples,
@@ -76,7 +71,7 @@ internal sealed partial class Build
             environment["DUCKY_JS_COVERAGE_DIR"] = coverage;
         }
         DotNet($"test --project {E2EProject} -c Release --no-build --report-trx --results-directory {E2EArtifacts / browser}",
-            environmentVariables: environment);
+            environment: environment);
     }
 
     // Every file is a JSON array of V8 ScriptCoverage objects of ducky.js. No collection at all fails, so the gate can
