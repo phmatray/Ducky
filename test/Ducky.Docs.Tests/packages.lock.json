@@ -4,15 +4,15 @@
     "net11.0": {
       "bunit": {
         "type": "Direct",
-        "requested": "[2.15.2, )",
-        "resolved": "2.15.2",
-        "contentHash": "Q9DaeZ/dUUiM4+jnr+qqrxB7xIPBbMa+sLatOXvDHAHIseXV52N4cI5JJzaz/hgFnfgJuIh6U70t+J0+6EGd/g==",
+        "requested": "[2.16.3, )",
+        "resolved": "2.16.3",
+        "contentHash": "lrJ4dMz4a9wxmK4DX7fZ8yilo92fuuCrLCFTmsRvZN9L06quvjPe2FzQl77Kzxrc6DEGjKq+nGoMztzv9UuIbg==",
         "dependencies": {
-          "AngleSharp": "1.10.1",
-          "AngleSharp.Css": "1.4.1",
+          "AngleSharp": "1.11.3",
+          "AngleSharp.Css": "1.6.1",
           "AngleSharp.Diffing": "1.1.1",
-          "Microsoft.AspNetCore.Components.WebAssembly": "11.0.0",
-          "Microsoft.AspNetCore.Components.WebAssembly.Authentication": "11.0.0"
+          "Microsoft.AspNetCore.Components.WebAssembly": "11.0.1",
+          "Microsoft.AspNetCore.Components.WebAssembly.Authentication": "11.0.1"
         }
       },
       "CsCheck": {
@@ -87,15 +87,15 @@
       },
       "AngleSharp": {
         "type": "Transitive",
-        "resolved": "1.10.1",
-        "contentHash": "yWQuJAaxcvKmhzl77SYfiIbSMloqsHWrzJaqgY5QOoIfEFk0HQZbQQv3gKyIuQBxMwmglcqzXfykGZ4JrkWK5Q=="
+        "resolved": "1.11.3",
+        "contentHash": "VTXXf7DLTrve51pM1oXc6FyzDc+vR5mQdbQnbDV5KWiO/QzwbdwSrCSdm6TajLH4eSvIb9ss86i/tbBEH9aZcw=="
       },
       "AngleSharp.Css": {
         "type": "Transitive",
-        "resolved": "1.4.1",
-        "contentHash": "ZQ8g7jNFeTMSucR7GcqtXH2bzYAI4E2r6TM8kqnb61Yv3ROfbDc1lQG2+p5oCVBe2gQQxSHuJl499R1mmko0wA==",
+        "resolved": "1.6.1",
+        "contentHash": "Msu5W/zry7dwI/otmGvyCm+h+Ol/K9Etyjkf9XFxqyFs8wgvaJ9spF0SvlvPsLC3fLWDVpte3+LLhZUmD6XaCA==",
         "dependencies": {
-          "AngleSharp": "[1.10.0, 2.0.0)"
+          "AngleSharp": "[1.11.0, 2.0.0)"
         }
       },
       "AngleSharp.Diffing": {
@@ -128,8 +128,8 @@
       },
       "Microsoft.AspNetCore.Components.WebAssembly.Authentication": {
         "type": "Transitive",
-        "resolved": "11.0.0",
-        "contentHash": "6KBbiQYjaJ1jio/V25V/7MCrg8Y+t7jYlA18lMdtdo8tpXrUACaUYmeCQhQQSDTsveT00jJkwi7ZjlvoBgAZMQ=="
+        "resolved": "11.0.1",
+        "contentHash": "d+6qN/Th51Z/ELh/66eK9N9woNe0WoToQcAyc8gGkk0hOvSyxzUZ+XSC97KmWrrgQ5PWaKBTURjBh8awmNtuPw=="
       },
       "Microsoft.Bcl.AsyncInterfaces": {
         "type": "Transitive",
