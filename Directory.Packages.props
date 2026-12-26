@@ -84,5 +84,9 @@
   <ItemGroup>
     <!-- The one versioning system (SPEC §19): tag prefix and minimum in Directory.Build.props. -->
     <GlobalPackageReference Include="MinVer" Version="8.0.0" />
+
+    <!-- The prototype Web App of spikes/blazor (SPEC §23), outside every solution. -->
+    <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.Authentication" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Authentication.WebAssembly.Msal" Version="11.0.1" />
   </ItemGroup>
 </Project>
