@@ -1,5 +1,4 @@
 using System.Text.RegularExpressions;
-using Fallout.Common.IO;
 
 internal sealed partial class Build
 {
@@ -20,7 +19,7 @@ internal sealed partial class Build
     {
         var playground = root / "samples" / "Ducky.Playground";
         var sources = playground.GlobFiles("**/*.cs", "**/*.razor")
-            .Select(file => (File: file, Path: playground.GetUnixRelativePathTo(file).ToString()))
+            .Select(file => (File: file, Path: playground.GetRelativePathTo(file)))
             .Where(source => !source.Path.Split('/').Any(segment => segment is "bin" or "obj"))
             .OrderBy(source => source.Path, StringComparer.Ordinal);
         foreach (var (file, path) in sources)

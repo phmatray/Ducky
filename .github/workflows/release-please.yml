@@ -1,0 +1,31 @@
+# On every push to dev, release-please keeps one release PR up to date (CHANGELOG.md and .release-please-manifest.json;
+# MinVer reads the package versions from the tag). Merging it creates the v* tag and the GitHub release, and the tag starts
+# release.yml, which runs the gates and publishes (SPEC §21, ADR-0053).
+# RELEASE_PLEASE_TOKEN is a fine-grained token of the maintainer (this repository only: contents, pull requests and issues,
+# read and write). GITHUB_TOKEN can't do this: its pull request and its tag start no workflow, so the required checks would
+# never report and nothing would be published, and the release-tags ruleset lets only the maintainer create a v* tag.
+name: release-please
+
+on:
+  push:
+    branches: [dev]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Never cancel a run between the tag and the release.
+concurrency:
+  group: release-please
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    name: release-please
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5
+        with:
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN }}
+          target-branch: dev

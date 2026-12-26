@@ -1,5 +1,5 @@
 # Hand-written (SPEC §20.1): VerifyWorkflows checks only its job name, unique across workflows (§20.2).
-# The squash commit takes the PR title, so the title must be a Conventional Commit (git-cliff builds the changelog).
+# The squash commit takes the PR title, so the title must be a Conventional Commit (release-please reads the version and the changelog from it).
 name: pr-title
 
 # pull_request, not pull_request_target: since 2026-12-02 every pull_request_target run of this workflow ends in

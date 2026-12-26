@@ -2,6 +2,9 @@
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
     <OutputType>Exe</OutputType>
+    <!-- Throwaway probe: the repository's analyzers are not the question here. -->
+    <EnforceCodeStyleInBuild>false</EnforceCodeStyleInBuild>
+    <AnalysisLevel>none</AnalysisLevel>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Lib/Lib.csproj" />

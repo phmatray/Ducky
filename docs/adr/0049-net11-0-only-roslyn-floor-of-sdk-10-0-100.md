@@ -1,6 +1,6 @@
 # ADR-0049: net11.0 only, Roslyn floor of SDK 10.0.100
 
-- Status: Accepted
+- Status: Accepted, amended by ADR-0053 (the legacy fixtures target net11.0)
 - Date: 2026-11-17
 - Related: SPEC §3 R-PKG-3; #300, #302; supersedes ADR-0003; owner decision 2026-11-17
 

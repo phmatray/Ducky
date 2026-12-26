@@ -1,6 +1,6 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:recommended"],
+  "extends": ["local>phmatray/.github:renovate-ci"],
   "customManagers": [
     {
       "customType": "regex",
@@ -29,20 +29,14 @@
   ],
   "packageRules": [
     {
-      "description": "SPEC §20.2: automerge minor and patch updates of dev dependencies, only through platform automerge behind the required checks. The runtime dependencies of SPEC §3 (Microsoft.Extensions.*, Microsoft.AspNetCore.*, R3) are excluded by pattern, so one a later story adds is never automerged; the test-only Microsoft.Extensions.* packages are excluded with them.",
+      "description": "SPEC §20.2: the renovate-ci preset automerges minor and patch updates; the runtime dependencies of SPEC §3 (Microsoft.Extensions.*, Microsoft.AspNetCore.*, R3) wait for the owner, in a group of their own so they don't hold the others back. By pattern, so one a later story adds is never automerged.",
       "matchUpdateTypes": ["minor", "patch"],
-      "matchPackageNames": ["!/^Microsoft\\.Extensions\\./", "!/^Microsoft\\.AspNetCore\\./", "!R3"],
-      "automerge": true,
-      "platformAutomerge": true
+      "matchPackageNames": ["/^Microsoft\\.Extensions\\./", "/^Microsoft\\.AspNetCore\\./", "R3"],
+      "groupName": "runtime dependencies",
+      "automerge": false
     },
     {
-      "description": "Fallout pins the actions of the generated workflows (only release.yml, pr-title.yml and docs.yml are hand-written); an edit there fails VerifyWorkflows. They move with a Fallout bump and a regeneration.",
-      "matchManagers": ["github-actions"],
-      "matchFileNames": [".github/workflows/{ci,ci-cross-windows,ci-cross-macos,e2e,aot}.yml", ".github/workflows/nightly-*.yml"],
-      "enabled": false
-    },
-    {
-      "description": "S-1 (R-PKG-3, ADR-0003): Microsoft.CodeAnalysis.CSharp 5.0.0 is the Roslyn of the SDK 10 line, the generator floor that consumers on SDK 10 still load, and it does not move with the SDK 11 toolchain pin of global.json (11.0.100). Never update the Roslyn pin; dotnet-sdk moves by hand, in a PR that also runs the Nuke Ci target on the new SDK. Microsoft.CodeAnalysis.CSharp.Workspaces (the analyzer verifier tests) stays on the same floor: it depends on exactly its own Microsoft.CodeAnalysis.Common, so any other version fails the restore with NU1107 against the 5.0.0 pin.",
+      "description": "S-1 (R-PKG-3, ADR-0003): Microsoft.CodeAnalysis.CSharp 5.0.0 is the Roslyn of the SDK 10 line, the generator floor that consumers on SDK 10 still load, and it does not move with the SDK 11 toolchain pin of global.json (11.0.100). Never update the Roslyn pin; dotnet-sdk moves by hand, in a PR that also runs the Ci target on the new SDK. Microsoft.CodeAnalysis.CSharp.Workspaces (the analyzer verifier tests) stays on the same floor: it depends on exactly its own Microsoft.CodeAnalysis.Common, so any other version fails the restore with NU1107 against the 5.0.0 pin.",
       "matchPackageNames": ["Microsoft.CodeAnalysis.CSharp", "Microsoft.CodeAnalysis.CSharp.Workspaces", "dotnet-sdk"],
       "enabled": false
     },
@@ -77,7 +71,7 @@
       "enabled": false
     },
     {
-      "description": "The 1.x legacy fixtures (docs/migration/samples/legacy) model third-party libraries as published and stay on net10.0, so their framework packages stay on 10.0.x (ADR-0049).",
+      "description": "The 1.x legacy fixtures (docs/migration/samples/legacy) model third-party libraries as published, so their packages stay at the versions upstream used.",
       "matchFileNames": ["docs/migration/samples/legacy/**"],
       "enabled": false
     }

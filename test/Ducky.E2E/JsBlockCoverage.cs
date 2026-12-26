@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 
 namespace Ducky.E2E;
 
-// SPEC §17.2: the merge of the CDP precise-coverage collections of ducky.js. Linked into build/_build.csproj, where the
+// SPEC §17.2: the merge of the CDP precise-coverage collections of ducky.js. Linked into build.cs, where the
 // E2E target gates on it once, after the whole run; the planted check in this project runs it on real V8 output.
 internal static class JsBlockCoverage
 {

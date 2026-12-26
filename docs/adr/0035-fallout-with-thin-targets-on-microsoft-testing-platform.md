@@ -1,6 +1,6 @@
 # ADR-0035: Fallout with thin targets on Microsoft.Testing.Platform
 
-- Status: Accepted
+- Status: Superseded by ADR-0053
 - Date: 2026-09-30
 - Related: SPEC §19; ENG-05; owner decision; open question 18; amended 2026-11-10 (CI-MUTATION-LOCAL, ADR-0048)
 

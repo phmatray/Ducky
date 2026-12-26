@@ -1,6 +1,6 @@
 # ADR-0036: Release with MinVer, git-cliff and trusted publishing
 
-- Status: Accepted
+- Status: Accepted, amended by ADR-0053 (release-please replaces git-cliff and the hand-made tag)
 - Date: 2026-09-30
 - Related: SPEC §19, §21; ENG-05; review rounds 4, 5 and 6; amended 2026-11-10 (CI-MUTATION-LOCAL, ADR-0048)
 

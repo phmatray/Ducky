@@ -1,10 +1,5 @@
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
-using Fallout.Common;
-using Fallout.Common.IO;
-using Fallout.Common.Tooling;
-using Serilog;
-using static Fallout.Common.Tools.DotNet.DotNetTasks;
 
 // SPEC §10, §19 (AotSmoke) and INV-24: the NativeAOT console smoke, then (stage 18 of §24, M14-06) the trimmed AOT-WASM
 // smoke of Ducky.Samples.Wasm.
@@ -28,71 +23,61 @@ internal sealed partial class Build
 
     // Linux only (§10): Ducky.AotSmoke is restored unlocked (its csproj) outside the locked Ducky.slnx, published for
     // linux-x64 and run; SpecTraceGate never runs the binary, so its manifest check lives here.
-    private Target AotSmoke => _ => _
-        .DependsOn(Compile)
-        .Executes(() =>
+    [Target, After(nameof(Compile))]
+    private void AotSmoke()
+    {
+        using var turn = Turn();
+        var selfCheck = AotSmokeSelfCheck().ToList();
+        selfCheck.ForEach(v => Log.Error(v));
+        Assert.True(selfCheck.Count == 0, $"AotSmoke: {selfCheck.Count} self-check violation(s)");
+        Assert.True(OperatingSystem.IsLinux(), "AotSmoke publishes Ducky.AotSmoke for linux-x64 and runs it: Linux only (SPEC §10)");
+
+        DotNet("workload install wasm-tools");
+        DotNet($"restore {AotSolution}");
+        // PublishAot=true comes from the csproj: as a global -p: it would reach the netstandard2.0 generator (NETSDK1207).
+        // Cleaned first, so files left by an earlier publish can't hide what this one produced. The RID intermediates go
+        // too: with them, csc and ILC are up to date on a re-run and print no warning, so the IL check would read nothing.
+        AotPublish.CreateOrCleanDirectory();
+        (RootDirectory / "test" / AotSmokeProject / "obj" / "Release" / "net11.0" / "linux-x64").DeleteDirectory();
+        var publishOutput = DotNet($"publish {RootDirectory / "test" / AotSmokeProject / $"{AotSmokeProject}.csproj"} -c Release -r linux-x64 --no-restore -o {AotPublish}")
+            .Select(o => o.Text);
+        var publishViolations = AotPublishViolations(AotPublish.GetFiles().Select(f => f.Name))
+            .Concat(AotIlWarningViolations(publishOutput))
+            .ToList();
+        publishViolations.ForEach(v => Log.Error(v));
+        Assert.True(publishViolations.Count == 0, $"AotSmoke: {publishViolations.Count} publish violation(s)");
+
+        // A smoke assertion that deadlocks under NativeAOT fails here with a diagnostic, not at the runner's job limit.
+        var manifest = ParseManifest(Manifest.ReadAllText());
+        var smoke = Tool.Run(AotPublish / AotSmokeProject, string.Join(' ', AotSmokeInactiveNames(manifest)),
+            workingDirectory: AotPublish, timeout: TimeSpan.FromMinutes(5));
+
+        var violations = AotSmokeViolations(smoke.Output.Select(o => o.Text).ToList(), smoke.ExitCode, manifest).ToList();
+        violations.ForEach(v => Log.Error(v));
+        Assert.True(violations.Count == 0, $"AotSmoke: {violations.Count} violation(s)");
+
+        // Stage 18: the trimmed AOT-WASM smoke (§10, spike S-3). The sample's intermediates go first: an up-to-date ILLink
+        // prints no warning, so the IL2104 positive control would read nothing.
+        WasmTrimmedPublish.CreateOrCleanDirectory();
+        (RootDirectory / "samples" / WasmSample / "obj" / "Release" / "net11.0").DeleteDirectory();
+        var wasmOutput = DotNet($"publish {RootDirectory / "samples" / WasmSample / $"{WasmSample}.csproj"} -c Release -p:RunAOTCompilation=true -p:TrimMode=full -p:RestoreLockedMode=false -p:SuppressTrimAnalysisWarnings=false -p:ILLinkTreatWarningsAsErrors=false -o {WasmTrimmedPublish}")
+            .Select(o => o.Text);
+        FailOnViolations("AotSmoke", [.. WasmIlWarningViolations(wasmOutput)]);
+
+        // DUCKY_REQUIRE_TRIMMED_PUBLISH makes a publish that landed elsewhere fail WasmTrimmedSmoke instead of skipping it,
+        // and the TRX must hold exactly that one test, passed (INV-24).
+        Tool.Run("pwsh", $"{E2EProject.Parent / "bin" / "Release" / "net11.0" / "playwright.ps1"} install --with-deps chromium")
+            .AssertZeroExitCode();
+        var environment = new Dictionary<string, string>(EnvironmentVariables)
         {
-            var selfCheck = AotSmokeSelfCheck().ToList();
-            selfCheck.ForEach(v => Log.Error(v));
-            Assert.True(selfCheck.Count == 0, $"AotSmoke: {selfCheck.Count} self-check violation(s)");
-            Assert.True(OperatingSystem.IsLinux(), "AotSmoke publishes Ducky.AotSmoke for linux-x64 and runs it: Linux only (SPEC §10)");
-
-            DotNet("workload install wasm-tools");
-            DotNet($"restore {AotSolution}");
-            // PublishAot=true comes from the csproj: as a global -p: it would reach the netstandard2.0 generator (NETSDK1207).
-            // Cleaned first, so files left by an earlier publish can't hide what this one produced. The RID intermediates go
-            // too: with them, csc and ILC are up to date on a re-run and print no warning, so the IL check would read nothing.
-            AotPublish.CreateOrCleanDirectory();
-            (RootDirectory / "test" / AotSmokeProject / "obj" / "Release" / "net11.0" / "linux-x64").DeleteDirectory();
-            var publishOutput = DotNet($"publish {RootDirectory / "test" / AotSmokeProject / $"{AotSmokeProject}.csproj"} -c Release -r linux-x64 --no-restore -o {AotPublish}")
-                .Select(o => o.Text);
-            var publishViolations = AotPublishViolations(AotPublish.GetFiles().Select(f => f.Name))
-                .Concat(AotIlWarningViolations(publishOutput))
-                .ToList();
-            publishViolations.ForEach(v => Log.Error(v));
-            Assert.True(publishViolations.Count == 0, $"AotSmoke: {publishViolations.Count} publish violation(s)");
-
-            // A smoke assertion that deadlocks under NativeAOT fails here with a diagnostic, not at the runner's job limit.
-            var timeout = TimeSpan.FromMinutes(5);
-            var manifest = ParseManifest(Manifest.ReadAllText());
-            // No timeout on the process (#378): Fallout waits with Process.WaitForExit(timeout), and only the infinite wait drains
-            // the redirected stdout, so a timed one can return before the last PASS lines are read. The guard wraps the wait.
-            var smoke = ProcessTasks.StartProcess(AotPublish / AotSmokeProject, string.Join(' ', AotSmokeInactiveNames(manifest)),
-                workingDirectory: AotPublish);
-            var exited = Task.Run(smoke.WaitForExit).Wait(timeout);
-            if (!exited)
-            {
-                smoke.Kill();
-            }
-
-            Assert.True(exited, $"AotSmoke: {AotSmokeProject} timed out after {timeout.TotalMinutes} minutes and was killed");
-
-            var violations = AotSmokeViolations(smoke.Output.Select(o => o.Text).ToList(), smoke.ExitCode, manifest).ToList();
-            violations.ForEach(v => Log.Error(v));
-            Assert.True(violations.Count == 0, $"AotSmoke: {violations.Count} violation(s)");
-
-            // Stage 18: the trimmed AOT-WASM smoke (§10, spike S-3). The sample's intermediates go first: an up-to-date ILLink
-            // prints no warning, so the IL2104 positive control would read nothing.
-            WasmTrimmedPublish.CreateOrCleanDirectory();
-            (RootDirectory / "samples" / WasmSample / "obj" / "Release" / "net11.0").DeleteDirectory();
-            var wasmOutput = DotNet($"publish {RootDirectory / "samples" / WasmSample / $"{WasmSample}.csproj"} -c Release -p:RunAOTCompilation=true -p:TrimMode=full -p:RestoreLockedMode=false -p:SuppressTrimAnalysisWarnings=false -p:ILLinkTreatWarningsAsErrors=false -o {WasmTrimmedPublish}")
-                .Select(o => o.Text);
-            FailOnViolations("AotSmoke", [.. WasmIlWarningViolations(wasmOutput)]);
-
-            // DUCKY_REQUIRE_TRIMMED_PUBLISH makes a publish that landed elsewhere fail WasmTrimmedSmoke instead of skipping it,
-            // and the TRX must hold exactly that one test, passed (INV-24).
-            ProcessTasks.StartProcess("pwsh", $"{E2EProject.Parent / "bin" / "Release" / "net11.0" / "playwright.ps1"} install --with-deps chromium")
-                .AssertZeroExitCode();
-            var environment = new Dictionary<string, string>(EnvironmentInfo.Variables)
-            {
-                ["DUCKY_BROWSER"] = "chromium",
-                ["DUCKY_REQUIRE_TRIMMED_PUBLISH"] = "1",
-                ["DUCKY_TRIMMED_PUBLISH_DIR"] = WasmTrimmedPublish / "wwwroot",
-            };
-            DotNet($"test --project {E2EProject} -c Release --no-build --filter-method \"*.WasmTrimmedSmoke\" --report-trx --results-directory {AotPublish}",
-                environmentVariables: environment);
-            FailOnViolations("AotSmoke", [.. WasmSmokeTrxViolations(AotPublish.GlobFiles("*.trx").Select(f => f.ReadAllText()))]);
-        });
+            ["DUCKY_BROWSER"] = "chromium",
+            ["DUCKY_REQUIRE_TRIMMED_PUBLISH"] = "1",
+            ["DUCKY_TRIMMED_PUBLISH_DIR"] = WasmTrimmedPublish / "wwwroot",
+        };
+        DotNet($"test --project {E2EProject} -c Release --no-build --filter-method \"*.WasmTrimmedSmoke\" --report-trx --results-directory {AotPublish}",
+            environment: environment);
+        FailOnViolations("AotSmoke", [.. WasmSmokeTrxViolations(AotPublish.GlobFiles("*.trx").Select(f => f.ReadAllText()))]);
+    }
 
     // The binary must exit 0 and print only PASS lines, and its PASS names must equal the active Ducky.AotSmoke entries.
     private static IEnumerable<string> AotSmokeViolations(IReadOnlyList<string> output, int exitCode, TestManifest manifest)

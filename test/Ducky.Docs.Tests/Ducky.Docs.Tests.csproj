@@ -36,6 +36,6 @@
 
   <ItemGroup>
     <Compile Include="../Shared/Property.cs" Link="Shared/Property.cs" />
-    <None Include="../../build/property-seeds.txt" Link="property-seeds.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../property-seeds.txt" Link="property-seeds.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

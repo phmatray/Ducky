@@ -2,13 +2,6 @@
   "version": 1,
   "isRoot": true,
   "tools": {
-    "fallout.globaltool": {
-      "version": "10.5.1",
-      "commands": [
-        "fallout"
-      ],
-      "rollForward": false
-    },
     "dotnet-stryker": {
       "version": "5.2.0",
       "commands": [

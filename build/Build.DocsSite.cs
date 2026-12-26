@@ -3,15 +3,12 @@ using System.Net;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
-using Fallout.Common;
-using Fallout.Common.IO;
 using Markdig;
 using Markdig.Extensions.AutoIdentifiers;
 using Markdig.Renderers;
 using Markdig.Renderers.Html;
 using Markdig.Syntax;
 using Markdig.Syntax.Inlines;
-using Serilog;
 using YamlDotNet.RepresentationModel;
 
 // The documentation site (SPEC §19 Docs): docs/**/*.md through docs/nav.yml and site/docs-theme/page.html into static
@@ -115,13 +112,13 @@ internal sealed partial class Build
         var theme = RootDirectory / "site" / "docs-theme";
         foreach (var file in theme.GlobFiles("*.css", "*.js"))
         {
-            file.Copy(assets / file.Name, ExistsPolicy.FileOverwrite);
+            file.Copy(assets / file.Name);
         }
-        (RootDirectory / "site" / "tokens.css").Copy(assets / "tokens.css", ExistsPolicy.FileOverwrite);
-        (RootDirectory / "site" / "duck.svg").Copy(assets / "duck.svg", ExistsPolicy.FileOverwrite);
+        (RootDirectory / "site" / "tokens.css").Copy(assets / "tokens.css");
+        (RootDirectory / "site" / "duck.svg").Copy(assets / "duck.svg");
         foreach (var font in (RootDirectory / "site" / "fonts").GlobFiles("*.woff2", "OFL.txt"))
         {
-            font.Copy(assets / "fonts" / font.Name, ExistsPolicy.FileOverwrite);
+            font.Copy(assets / "fonts" / font.Name);
         }
         // What page.html and tokens.css load: a missing one would ship a page without its face, script or style.
         string[] required =

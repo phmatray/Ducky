@@ -1,10 +1,5 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
-using Fallout.Common;
-using Fallout.Common.IO;
-using Fallout.Common.Tooling;
-using Serilog;
-using static Fallout.Common.Tools.DotNet.DotNetTasks;
 
 // SPEC §17.1 and §19 (M16-01): Audit, the only place NuGetAudit is enforced (NU1901-NU1904 stay warnings everywhere
 // else, Directory.Build.props), and Benchmarks, BenchmarkDotNet against the committed benchmarks/baseline (report only).
@@ -24,30 +19,31 @@ internal sealed partial class Build
     private AbsolutePath BenchmarksBaseline => RootDirectory / "benchmarks" / "baseline";
 
     // Over Ducky.slnx only, never Ducky.Migration.slnx: its "before" samples reference legacy packages on purpose.
-    private Target Audit => _ => _
-        .Executes(() =>
-        {
-            FailOnViolations("Audit", [.. Solution.AllProjects.SelectMany(p => AuditSuppressionViolations(p.Path)), .. AuditSelfCheck()]);
-            DotNet($"restore {Solution} {AuditProperties:nq}");
-        });
+    [Target]
+    private void Audit()
+    {
+        using var turn = Turn();
+        FailOnViolations("Audit", [.. Solution.AllProjects.SelectMany(p => AuditSuppressionViolations(p.Path)), .. AuditSelfCheck()]);
+        DotNet($"restore {Solution} {AuditProperties:nq}");
+    }
 
     // Report only: the numbers never fail the run, a harness that measured nothing does. The ratios only mean something
     // when the baseline was measured on the same kind of host, so both hosts are logged. Refresh the baseline from a
     // nightly-audit (ubuntu-latest) run: the generated workflow uploads no artifact (§20.1), so take the numbers from its
     // log. A local run writes artifacts/benchmarks/results/*-report-brief.json, the baseline's format.
-    private Target Benchmarks => _ => _
-        .DependsOn(Compile)
-        .Executes(() =>
-        {
-            FailOnViolations("Benchmarks", [.. BenchmarkSelfCheck()]);
-            var results = Artifacts / "benchmarks";
-            results.CreateOrCleanDirectory();
-            DotNet($"run --project {BenchmarksProject} -c Release --no-build -- --filter * --exporters briefjson --artifacts {results}");
-            var current = BenchmarkResults(results / "results");
-            Assert.True(current.Count > 0, $"Benchmarks: no result in {Relative(results / "results")}");
-            Log.Information("Benchmarks: measured on {Current}; baseline measured on {Baseline}", BenchmarkHosts(results / "results"), BenchmarkHosts(BenchmarksBaseline));
-            BenchmarkReport(BenchmarkResults(BenchmarksBaseline), current).ForEach(line => Log.Information("Benchmarks: {Line}", line));
-        });
+    [Target, After(nameof(Compile))]
+    private void Benchmarks()
+    {
+        using var turn = Turn();
+        FailOnViolations("Benchmarks", [.. BenchmarkSelfCheck()]);
+        var results = Artifacts / "benchmarks";
+        results.CreateOrCleanDirectory();
+        DotNet($"run --project {BenchmarksProject} -c Release --no-build -- --filter * --exporters briefjson --artifacts {results}");
+        var current = BenchmarkResults(results / "results");
+        Assert.True(current.Count > 0, $"Benchmarks: no result in {Relative(results / "results")}");
+        Log.Information("Benchmarks: measured on {Current}; baseline measured on {Baseline}", BenchmarkHosts(results / "results"), BenchmarkHosts(BenchmarksBaseline));
+        BenchmarkReport(BenchmarkResults(BenchmarksBaseline), current).ForEach(line => Log.Information("Benchmarks: {Line}", line));
+    }
 
     // A suppression other than a <NuGetAuditSuppress> item: an audit code in the project's NoWarn, or in the NoWarn metadata
     // of a PackageReference or ProjectReference. Evaluated values, so imports, $(...) indirection and multi-line values count.
