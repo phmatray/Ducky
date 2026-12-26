@@ -1,6 +1,6 @@
 # Unions in Ducky
 
-Ducky 2.x runs on C# 15, and a `union` of record cases is the natural shape for a feature's actions. Four pieces work together, and each builds on the one before:
+Unions need C# 15 and `net11.0`; on `net10.0`, dispatch the records themselves. A `union` of record cases is the natural shape for a feature's actions. Four pieces work together, and each builds on the one before:
 
 | You want | Use | Details |
 |---|---|---|

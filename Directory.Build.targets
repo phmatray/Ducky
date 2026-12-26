@@ -23,11 +23,11 @@
     <AdditionalFiles Include="$(RepoRoot)test/BannedSymbols.covered.txt" Condition="'$(MSBuildProjectName)' != 'Ducky.Concurrency.Tests'" />
   </ItemGroup>
 
-  <!-- INV-24 (§19 Compile): every packable net11.0 src/ library is AOT-compatible with the trim, AOT and single-file
+  <!-- INV-24 (§19 Compile): every packable src/ library (net10.0 and net11.0) is AOT-compatible with the trim, AOT and single-file
        analyzers on. The NoTargets tombstone has no assembly. -->
   <Target Name="DuckyRequireAotCompatible" BeforeTargets="CoreCompile"
-          Condition="'$(DuckyIsSrcProject)' == 'true' and '$(IsPackable)' == 'true' and '$(TargetFramework)' == 'net11.0' and '$(UsingMicrosoftNoTargetsSdk)' != 'true' and ('$(IsAotCompatible)' != 'true' or '$(EnableTrimAnalyzer)' == 'false' or '$(EnableAotAnalyzer)' == 'false' or '$(EnableSingleFileAnalyzer)' == 'false')">
-    <Error Text="$(MSBuildProjectName) is a packable net11.0 src/ project: it must set IsAotCompatible=true and keep the trim, AOT and single-file analyzers on (INV-24, §19 Compile)." />
+          Condition="'$(DuckyIsSrcProject)' == 'true' and '$(IsPackable)' == 'true' and '$(TargetFrameworkIdentifier)' == '.NETCoreApp' and '$(UsingMicrosoftNoTargetsSdk)' != 'true' and ('$(IsAotCompatible)' != 'true' or '$(EnableTrimAnalyzer)' == 'false' or '$(EnableAotAnalyzer)' == 'false' or '$(EnableSingleFileAnalyzer)' == 'false')">
+    <Error Text="$(MSBuildProjectName) is a packable src/ project: it must set IsAotCompatible=true and keep the trim, AOT and single-file analyzers on (INV-24, §19 Compile)." />
   </Target>
 
   <!-- IsAotCompatible adds an implicit Microsoft.NET.ILLink.Tasks reference at the running SDK's runtime patch, and the
@@ -40,7 +40,7 @@
   <!-- The same hazard for the Web and BlazorWebAssembly SDKs (samples/): they add implicit Microsoft.AspNetCore.App.Internal.Assets
        and Microsoft.NET.Sdk.WebAssembly.Pack references at the running SDK's bundled patch, which the lock files record.
        Renovate bumps both values (.github/renovate.json); regenerate the lock files with them. -->
-  <ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net11.0'">
     <KnownAspNetCorePack Update="@(KnownAspNetCorePack)" AspNetCorePackVersion="11.0.1" />
     <KnownWebAssemblySdkPack Update="@(KnownWebAssemblySdkPack)" WebAssemblySdkPackVersion="11.0.1" />
   </ItemGroup>

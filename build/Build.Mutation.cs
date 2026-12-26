@@ -642,9 +642,11 @@ internal sealed partial class Build
             yield return $"{extra}: unexpected Stryker configuration; each mutated project has exactly src/<project>/stryker-config.json";
         }
 
-        string[] keys = ["test-runner", "thresholds", "mutate", "test-projects", "additional-timeout", "coverage-analysis"];
+        string[] sharedKeys = ["test-runner", "thresholds", "mutate", "test-projects", "additional-timeout", "coverage-analysis"];
         foreach (var (project, file) in MutatedProjects.Keys.Zip(expected))
         {
+            // The two-target libraries name the target Stryker mutates (ADR-0054); the generators have a single one.
+            string[] keys = LibraryPackages.Contains(project) ? ["target-framework", .. sharedKeys] : sharedKeys;
             if (!found.Contains(file))
             {
                 yield return $"{file}: missing (§17.8)";
@@ -668,6 +670,10 @@ internal sealed partial class Build
             if (config["test-runner"]?.ToJsonString() is { } runner && runner != "\"mtp\"")
             {
                 yield return $"{file}: test-runner must be \"mtp\"; found {runner}";
+            }
+            if (config["target-framework"]?.ToJsonString() is { } framework && framework != "\"net11.0\"")
+            {
+                yield return $"{file}: target-framework must be \"net11.0\" (ADR-0054); found {framework}";
             }
             if (config["thresholds"]?.ToJsonString() is { } thresholds && thresholds != """{"high":90,"low":85,"break":85}""")
             {

@@ -4,7 +4,7 @@ This guide takes a Blazor app from TimeWarp.State 11.0.3 (formerly Blazor-State)
 
 The 12.0 line of TimeWarp.State is a pre-release: 12.0.0-beta.17 on nuget.org as of 2026-11-08. Its betas depend on TimeWarp.Mediator instead of MediatR (from [12.0.0-beta.1](https://www.nuget.org/packages/TimeWarp.State/12.0.0-beta.1)); from [12.0.0-beta.9](https://github.com/TimeWarpEngineering/timewarp-state/blob/v12.0.0-beta.9/documentation/release-notes/release12.0.0-beta.9.md) they target `net11.0` only, and [12.0.0-beta.11](https://github.com/TimeWarpEngineering/timewarp-state/blob/v12.0.0-beta.11/documentation/release-notes/release12.0.0-beta.11.md) generates the state clones and removes the Redux DevTools integration. This guide maps the stable 11.0.3 line, which targets `net8.0`.
 
-Ducky 2.0 targets `net11.0` only, and it is a pre-release. [How Ducky compares](../compare.md) sets the two side by side.
+Ducky 2.0 targets `net10.0` and `net11.0`, and it is a pre-release. [How Ducky compares](../compare.md) sets the two side by side.
 
 Every snippet on this page comes from the compiled sample in `docs/migration/samples/timewarp-state`. `Before` is user code against `TimeWarp.State` 11.0.3 from nuget.org, written from TimeWarp.State's own [sample](https://github.com/TimeWarpEngineering/timewarp-state/tree/11.0.3/Samples/00-StateActionHandler). `After` is the same app on Ducky 2.0, and `After.Tests` holds its tests and one test per behaviour change below.
 

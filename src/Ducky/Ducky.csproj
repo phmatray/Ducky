@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net11.0</TargetFramework>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
     <IsAotCompatible>true</IsAotCompatible>
     <IsPackable>true</IsPackable>
     <Description>Predictable state management for .NET: immutable state in slices, changed only by reducers as actions pass through one store, with effects, selectors, middleware, SliceStore and EntityState. The package includes the source generators and analyzers (generated registration and dispatch helpers).</Description>
@@ -13,8 +13,12 @@
     <InternalsVisibleTo Include="Ducky.Concurrency.Tests" Key="$(DuckyPublicKey)" />
   </ItemGroup>
 
-  <!-- No runtime package dependencies (SPEC §3): the Microsoft.Extensions abstractions are part of the net11.0 shared framework;
-       PackageSmoke checks the packed nuspec against that. -->
+  <!-- SPEC §3: on net11.0 no runtime package dependency (the Microsoft.Extensions abstractions are part of the shared
+       framework), on net10.0 only those two. PackageSmoke checks the packed nuspec against that. -->
+  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+  </ItemGroup>
 
   <!-- The generators and code fixes ship inside the Ducky package (SPEC §3), never as a dependency. -->
   <ItemGroup>

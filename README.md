@@ -20,7 +20,7 @@
   <a href="https://phmatray.github.io/Ducky/docs/compare.html">How Ducky compares</a>
 </p>
 
-Ducky is a small, strict Redux store for .NET 11 and Blazor. Application state lives in slices: immutable records, each changed only by its reducers. You dispatch actions to one store, which reduces them one at a time and notifies whoever selected the changed values. Effects do the work that leaves the store, such as HTTP calls and timers. Persistence, the prerender handoff, cross-tab sync and Redux DevTools follow the same rules in every render mode.
+Ducky is a small, strict Redux store for .NET 10, .NET 11 and Blazor. Application state lives in slices: immutable records, each changed only by its reducers. You dispatch actions to one store, which reduces them one at a time and notifies whoever selected the changed values. Effects do the work that leaves the store, such as HTTP calls and timers. Persistence, the prerender handoff, cross-tab sync and Redux DevTools follow the same rules in every render mode.
 
 > **Status:** 2.0 is a release candidate. Install it with `--prerelease`. Ducky 1.x lives on the `main` branch; see [Migrating from Ducky 1.x](https://phmatray.github.io/Ducky/docs/migration/ducky-1x.html).
 
@@ -40,7 +40,7 @@ Ducky is a small, strict Redux store for .NET 11 and Blazor. Application state l
 
 ## What's new in 2.0
 
-Ducky 2.x targets `net11.0` only: it needs the .NET 11 SDK and runtime, and an app on .NET 10 or earlier can't reference it. C# 15 unions are first-class: dispatch a union and the store delivers its case, `Slice<TState, TAction>` reduces a whole union in one exhaustive `switch`, and `EffectGroup<TAction>` handles it in one effect. Read the [union guide](https://phmatray.github.io/Ducky/docs/guides/core/unions.html).
+Ducky 2.x targets `net10.0` and `net11.0`; an app on .NET 9 or earlier can't reference it. On `net11.0`, C# 15 unions are first-class: dispatch a union and the store delivers its case, `Slice<TState, TAction>` reduces a whole union in one exhaustive `switch`, and `EffectGroup<TAction>` handles it in one effect. Read the [union guide](https://phmatray.github.io/Ducky/docs/guides/core/unions.html).
 
 ## Features
 
@@ -109,7 +109,7 @@ The [tutorial](https://phmatray.github.io/Ducky/docs/tutorial/) builds a small s
 
 ## Tech stack
 
-- C# on .NET 11 and Blazor. The source generators and analyzers target Roslyn 5.0.
+- C# on .NET 10, .NET 11 and Blazor. The source generators and analyzers target Roslyn 5.0.
 - [R3](https://github.com/Cysharp/R3) in `Ducky.Reactive`. The other packages depend only on `Microsoft.Extensions.*` and ASP.NET Core.
 - xUnit v3, CsCheck, bUnit, Verify, Playwright and Stryker.NET for the tests, BenchmarkDotNet for the benchmarks.
 - [Isotope](https://github.com/Atypical-Consulting/Isotope) for the build, MinVer and release-please for the versions.
