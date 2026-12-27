@@ -359,7 +359,7 @@ public sealed class DuckyBuilderTests
         // Since .NET 11 the container detects a singleton resolving itself before Ducky's own re-entrancy mark is reached, so for
         // Singleton the rule's failure is the container's circular-dependency report; either way the cycle is reported, never hangs.
         var message = exception.InnerException.ShouldBeOfType<InvalidOperationException>().Message;
-        if (lifetime == ServiceLifetime.Singleton)
+        if (lifetime == ServiceLifetime.Singleton && Environment.Version.Major >= 11)
         {
             message.ShouldContain("circular dependency");
         }

@@ -1,6 +1,7 @@
 {
   "stryker-config": {
     "test-runner": "mtp",
+    "target-framework": "net11.0",
     "thresholds": {
       "high": 90,
       "low": 85,

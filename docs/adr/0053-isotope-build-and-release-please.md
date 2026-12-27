@@ -1,6 +1,6 @@
 # ADR-0053: Isotope build and release-please
 
-- Status: Accepted
+- Status: Accepted, amended by ADR-0054 (the published packages target net10.0 too)
 - Date: 2026-12-26
 - Related: SPEC §18 to §21; supersedes ADR-0035; amends ADR-0036 and ADR-0049; portfolio ADRs 0001, 0003, 0039 and 0042
   (`docs/adr/portfolio/`)

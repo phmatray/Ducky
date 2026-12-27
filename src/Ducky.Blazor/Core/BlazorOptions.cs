@@ -33,7 +33,7 @@ public sealed class BlazorOptions
     /// In a WebAssembly app, whether Ducky starts <see cref="IStore.InitializeAsync"/> itself when the host starts, so no
     /// <c>&lt;DuckyInitializer&gt;</c> or <c>Program.cs</c> preload is needed to hydrate early. Default
     /// <see langword="true"/>; set it to <see langword="false"/> to control the start. Server stores are never started
-    /// this way.
+    /// this way. No effect on .NET 10, whose WebAssembly host runs no hosted service: render <c>&lt;DuckyInitializer&gt;</c>.
     /// </summary>
     public bool InitializeOnStart { get; set; } = true;
 

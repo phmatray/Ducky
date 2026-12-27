@@ -33,7 +33,7 @@ When a component must act on a change rather than only show it (read a list agai
 
 On the server the store is scoped to the circuit or the request. Code that runs in another DI scope (an `IHttpClientFactory` `DelegatingHandler`, a hosted service, a SignalR hub) resolves a different, empty store. To feed every circuit from the server, publish to a `StateSource<TState>` ([Feeding circuits from the server](server-sources.md)).
 
-In the browser the store starts from a hosted service that `AddDucky` registers (`BlazorOptions.InitializeOnStart`, on by default), so a WebAssembly app needs no `<DuckyInitializer>`; the [prerender guide](prerender.md) says when it is still needed.
+On .NET 11, in the browser the store starts from a hosted service that `AddDucky` registers (`BlazorOptions.InitializeOnStart`, on by default), so a WebAssembly app needs no `<DuckyInitializer>`; the [prerender guide](prerender.md) says when it is still needed. On .NET 10, render it.
 
 In the browser there is one store per app, and its effects resolve scoped services from the store's own scope, so a scoped service injected into an effect (the template's scoped `HttpClient`, for example) is a different instance from the one components get.
 

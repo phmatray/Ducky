@@ -2,7 +2,7 @@
 
 This guide takes a Blazor app from Fluxor 6.11.0 (`Fluxor` and `Fluxor.Blazor.Web`, the latest release as of 2026-11-08) to Ducky 2.0. The two libraries share the Redux model: a feature state becomes a slice, a reducer method becomes an `On<TAction>` in that slice, an effect method becomes an `Effect<TAction>`. What changes is mostly around the edges: how the store is registered and started, what an effect can do about concurrency, and what a dispatch tells you.
 
-Ducky 2.0 targets `net11.0` only, and it is a pre-release. Fluxor 6.11.0 targets `net8.0`, `net9.0` and `net10.0` and has years of production use. If your app can't move to .NET 11 yet, stay on Fluxor. [How Ducky compares](../compare.md) sets the two side by side.
+Ducky 2.0 targets `net10.0` and `net11.0`, and it is a pre-release. Fluxor 6.11.0 targets `net8.0`, `net9.0` and `net10.0` and has years of production use. If your app can't move to .NET 11 yet, stay on Fluxor. [How Ducky compares](../compare.md) sets the two side by side.
 
 Every snippet on this page comes from the compiled sample in `docs/migration/samples/fluxor`. `Before` is user code against `Fluxor.Blazor.Web` 6.11.0 from nuget.org, written from Fluxor's own [tutorials](https://github.com/mrpmorris/Fluxor/tree/6.11.0/Source/Tutorials/02-Blazor). `After` is the same app on Ducky 2.0, and `After.Tests` holds its tests and one test per behaviour change below.
 

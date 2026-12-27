@@ -89,4 +89,19 @@
     <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.Authentication" Version="11.0.1" />
     <PackageVersion Include="Microsoft.Authentication.WebAssembly.Msal" Version="11.0.1" />
   </ItemGroup>
+
+  <!-- net10.0 (ADR-0054): the 11.x packages ship only lib/net11.0, and the net10.0 framework lacks the Extensions
+       abstractions that net11.0 has. Renovate keeps these on 10.0.x (.github/renovate.json). -->
+  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
+    <PackageVersion Update="Microsoft.AspNetCore.Components.Web" Version="10.0.16" />
+    <PackageVersion Update="Microsoft.AspNetCore.Components.Authorization" Version="10.0.16" />
+    <PackageVersion Update="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.16" />
+    <PackageVersion Update="Microsoft.AspNetCore.Components.WebAssembly.Authentication" Version="10.0.16" />
+    <PackageVersion Update="Microsoft.Extensions.Caching.Memory" Version="10.0.16" />
+    <PackageVersion Update="Microsoft.AspNetCore.DataProtection" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Caching.Abstractions" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Hosting.Abstractions" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.16" />
+  </ItemGroup>
 </Project>

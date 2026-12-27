@@ -21,7 +21,7 @@ internal sealed partial class Build
     // allows each of them (later stories add the non-Ducky ones with their features).
     private static readonly Dictionary<string, string[]> DuckyDependents = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["Ducky.Blazor"] = ["Ducky", "Microsoft.AspNetCore.Components.Web", "Microsoft.AspNetCore.Components.Authorization"],
+        ["Ducky.Blazor"] = ["Ducky", "Microsoft.AspNetCore.Components.Web", "Microsoft.AspNetCore.Components.Authorization", "Microsoft.Extensions.Caching.Abstractions", "Microsoft.Extensions.Hosting.Abstractions"],
         ["Ducky.Reactive"] = ["Ducky", "R3"],
         ["Ducky.Testing"] = ["Ducky", "Microsoft.Extensions.TimeProvider.Testing", "Microsoft.Extensions.DependencyInjection"],
     };
@@ -29,26 +29,33 @@ internal sealed partial class Build
     // §3 (M16-03b): the duck icon and the nuget.org README every package carries, the tombstone included.
     private static readonly string[] PackageMetadataFiles = ["icon.png", "README.md"];
 
-    // §3: the entries each library package must hold besides lib/net11.0/{Id}.dll and .xml and the PackageMetadataFiles
+    // §3: the entries each library package must hold besides lib/{tfm}/{Id}.dll and .xml and the PackageMetadataFiles
     // (the generator PDBs ship next to their DLLs: the .snupkg only collects lib/ PDBs, §17.9). A package holds nothing else
     // but its nuspec and the OPC parts (PackagingEntry) plus, in Ducky.Blazor only, the Razor SDK's other generated build
     // files and the static web assets (BlazorEntry): no content/ or contentFiles/ entry ever ships.
     private static readonly Dictionary<string, string[]> LibraryLayouts = new(StringComparer.OrdinalIgnoreCase)
     {
         ["Ducky"] = ["analyzers/dotnet/cs/Ducky.Generators.dll", "analyzers/dotnet/cs/Ducky.Generators.pdb", "analyzers/dotnet/cs/Ducky.CodeFixes.dll", "analyzers/dotnet/cs/Ducky.CodeFixes.pdb", "buildTransitive/Ducky.targets"],
-        ["Ducky.Blazor"] = ["staticwebassets/ducky.js", "build/Ducky.Blazor.targets", "build/Ducky.Blazor.PackageAssets.json", "build/Microsoft.AspNetCore.StaticWebAssets.targets", "buildMultiTargeting/Ducky.Blazor.targets", "buildTransitive/Ducky.Blazor.targets"],
+        ["Ducky.Blazor"] = ["staticwebassets/ducky.js", "build/Ducky.Blazor.props", "build/Microsoft.AspNetCore.StaticWebAssets.props", "buildMultiTargeting/Ducky.Blazor.props", "buildTransitive/Ducky.Blazor.props"],
         ["Ducky.Draft"] = ["analyzers/dotnet/cs/Ducky.Draft.Generators.dll", "analyzers/dotnet/cs/Ducky.Draft.Generators.pdb", "buildTransitive/Ducky.Draft.targets"],
         ["Ducky.Reactive"] = [],
         ["Ducky.Testing"] = [],
     };
     private static readonly Regex PackagingEntry = new(@"^(_rels/\.rels|\[Content_Types\]\.xml|package/services/metadata/core-properties/[^/]+\.psmdcp|[^/]+\.nuspec)$");
-    private static readonly Regex BlazorEntry = new(@"^(buildMultiTargeting/Ducky\.Blazor\.props|build/Microsoft\.AspNetCore\.StaticWebAsset(s|Endpoints)\.props|staticwebassets/.+)$");
+    private static readonly Regex BlazorEntry = new(@"^(build/Microsoft\.AspNetCore\.StaticWebAssetEndpoints\.props|staticwebassets/.+)$");
 
     // `dotnet list package --format json` sections of one framework.
     private static readonly string[] ListedPackageKinds = ["topLevelPackages", "transitivePackages"];
 
-    // §3: Ducky has no runtime package dependency (the Microsoft.Extensions abstractions ship in the net11.0 shared framework).
-    private static readonly string[] DuckyDependencies = [];
+    // §3: the target frameworks of every library package, and Ducky's exact dependencies for each: the Microsoft.Extensions
+    // abstractions ship in the net11.0 shared framework, not in the net10.0 one (ADR-0054).
+    private static readonly Dictionary<string, string[]> DuckyDependencies = new()
+    {
+        ["net10.0"] = ["Microsoft.Extensions.DependencyInjection.Abstractions", "Microsoft.Extensions.Logging.Abstractions"],
+        ["net11.0"] = [],
+    };
+
+    private static IEnumerable<string> LibraryFiles(string id) => DuckyDependencies.Keys.SelectMany(tfm => new[] { $"lib/{tfm}/{id}.dll", $"lib/{tfm}/{id}.xml" });
 
     // R-PKG-1: package IDs no package may bring into a consumer's restore graph (NuGet IDs are case-insensitive). The
     // Microsoft.AspNetCore.App framework reference is checked in the nuspec: `dotnet list package` doesn't list frameworks.
@@ -125,16 +132,16 @@ internal sealed partial class Build
 
         // Step 5, before the variants re-restore the Server consumer on the fake Ducky.Blazor. A failed step-1 build is
         // already a violation, so publishing the same consumers would only throw away the ones collected so far.
-        foreach (var consumer in exitCode == 0 ? PublishedConsumers : [])
+        foreach (var (consumer, tfm) in exitCode == 0 ? PublishedConsumers.SelectMany(c => DuckyDependencies.Keys, (c, tfm) => (c, tfm)) : [])
         {
-            var output = Artifacts / "smoke-publish" / consumer;
+            var output = Artifacts / "smoke-publish" / consumer / tfm;
             output.CreateOrCleanDirectory();
             var publishExit = 0;
-            DotNet($"publish {SmokeDirectory / consumer} -c Release --no-restore -p:DuckyVersion={version} -o {output}",
+            DotNet($"publish {SmokeDirectory / consumer} -c Release -f {tfm} --no-restore -p:DuckyVersion={version} -o {output}",
                 exitHandler: p => publishExit = p.ExitCode);
             violations.AddRange(publishExit != 0
-                ? [$"the {consumer} consumer failed to publish (exit code {publishExit})"]
-                : ServedDuckyJsViolations(consumer, FileNames(output)));
+                ? [$"the {consumer} consumer failed to publish for {tfm} (exit code {publishExit})"]
+                : ServedDuckyJsViolations($"{consumer} {tfm}", FileNames(output)));
         }
         violations.AddRange(ServedDuckyJsSelfCheck());
 
@@ -498,7 +505,7 @@ internal sealed partial class Build
 
         foreach (var (id, package) in byId.Where(p => LibraryLayouts.ContainsKey(p.Key)))
         {
-            foreach (var violation in Layout(package, [$"lib/net11.0/{id}.dll", $"lib/net11.0/{id}.xml", .. PackageMetadataFiles, .. LibraryLayouts[id]],
+            foreach (var violation in Layout(package, [.. LibraryFiles(id), .. PackageMetadataFiles, .. LibraryLayouts[id]],
                 id.Equals("Ducky.Blazor", StringComparison.OrdinalIgnoreCase) ? BlazorEntry : null))
             {
                 yield return violation;
@@ -511,10 +518,14 @@ internal sealed partial class Build
 
         if (byId.TryGetValue("Ducky", out var ducky))
         {
-            var dependencies = ducky.Dependencies.Select(Id).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase).ToList();
-            if (!dependencies.SequenceEqual(DuckyDependencies, StringComparer.OrdinalIgnoreCase))
+            foreach (var (tfm, expected) in DuckyDependencies)
             {
-                yield return $"Ducky: dependencies must be exactly [{string.Join(", ", DuckyDependencies)}], are [{string.Join(", ", dependencies)}]";
+                var dependencies = ducky.Dependencies.Where(d => (string?)d.Parent!.Attribute("targetFramework") == tfm)
+                    .Select(Id).Order(StringComparer.OrdinalIgnoreCase).ToList();
+                if (!dependencies.SequenceEqual(expected, StringComparer.OrdinalIgnoreCase))
+                {
+                    yield return $"Ducky: {tfm} dependencies must be exactly [{string.Join(", ", expected)}], are [{string.Join(", ", dependencies)}]";
+                }
             }
         }
 
@@ -543,7 +554,7 @@ internal sealed partial class Build
 
         if (byId.TryGetValue("Ducky.Draft", out var draft) && draft.Dependencies.Count > 0)
         {
-            yield return $"Ducky.Draft: must have zero dependencies, has [{string.Join(", ", draft.Dependencies.Select(Id))}]";
+            yield return $"Ducky.Draft: must have zero dependencies, has [{string.Join(", ", draft.Dependencies.Select(Id).Distinct())}]";
         }
 
         if (tombstone.HasDependencyGroups)
@@ -578,9 +589,11 @@ internal sealed partial class Build
 
     private static IEnumerable<string> NuspecSelfCheck()
     {
+        static string Groups(string id, string? dependencies) => string.Concat(DuckyDependencies.Select(d =>
+            $"<group targetFramework=\"{d.Key}\">{dependencies}{(id == "Ducky" ? string.Concat(d.Value.Select(name => $"<dependency id=\"{name}\" version=\"10.0.0\" />")) : "")}</group>"));
         static PackageContent Package(string id, string? dependencies, params string[] entries) => new(id,
-            XElement.Parse($"<metadata><id>{id}</id>{(dependencies is null ? "" : $"<dependencies><group targetFramework=\"net11.0\">{dependencies}</group></dependencies>")}</metadata>"),
-            [$"{id}.nuspec", "_rels/.rels", "[Content_Types].xml", .. PackageMetadataFiles, .. id == "Ducky.Generator" ? [] : new[] { $"lib/net11.0/{id}.dll", $"lib/net11.0/{id}.xml" }, .. entries]);
+            XElement.Parse($"<metadata><id>{id}</id>{(dependencies is null && id != "Ducky" ? "" : $"<dependencies>{Groups(id, dependencies)}</dependencies>")}</metadata>"),
+            [$"{id}.nuspec", "_rels/.rels", "[Content_Types].xml", .. PackageMetadataFiles, .. id == "Ducky.Generator" ? [] : LibraryFiles(id), .. entries]);
         const string onDucky = "<dependency id=\"Ducky\" version=\"2.0.0\" />";
         static List<PackageContent> Libraries(Func<PackageContent, PackageContent>? plant = null) =>
         [
@@ -589,7 +602,7 @@ internal sealed partial class Build
                 Package("Ducky", null,
                     "analyzers/dotnet/cs/Ducky.Generators.dll", "analyzers/dotnet/cs/Ducky.Generators.pdb",
                     "analyzers/dotnet/cs/Ducky.CodeFixes.dll", "analyzers/dotnet/cs/Ducky.CodeFixes.pdb", "buildTransitive/Ducky.targets"),
-                Package("Ducky.Blazor", onDucky, "staticwebassets/ducky.js", "build/Ducky.Blazor.targets", "build/Ducky.Blazor.PackageAssets.json", "build/Microsoft.AspNetCore.StaticWebAssets.targets", "buildMultiTargeting/Ducky.Blazor.targets", "buildTransitive/Ducky.Blazor.targets"),
+                Package("Ducky.Blazor", onDucky, "staticwebassets/ducky.js", "build/Ducky.Blazor.props", "build/Microsoft.AspNetCore.StaticWebAssets.props", "buildMultiTargeting/Ducky.Blazor.props", "buildTransitive/Ducky.Blazor.props"),
                 Package("Ducky.Draft", null, "analyzers/dotnet/cs/Ducky.Draft.Generators.dll", "analyzers/dotnet/cs/Ducky.Draft.Generators.pdb", "buildTransitive/Ducky.Draft.targets"),
                 Package("Ducky.Reactive", onDucky + "<dependency id=\"R3\" version=\"1.3.1\" />"),
                 Package("Ducky.Testing", onDucky),
@@ -609,7 +622,10 @@ internal sealed partial class Build
                 "Ducky: dependency xunit.v3.mtp-v2 is forbidden (R-PKG-1)"),
             ("an Extensions abstractions dependency of Ducky",
                 [.. NuspecViolations(Libraries(p => Replace(p, "Ducky", "<dependency id=\"Microsoft.Extensions.Logging.Abstractions\" version=\"11.0.0\" />")), tombstone, files)],
-                "Ducky: dependencies must be exactly"),
+                "Ducky: net11.0 dependencies must be exactly"),
+            ("Ducky without its net10.0 assembly",
+                [.. NuspecViolations(Libraries(p => p.Id == "Ducky" ? p with { Entries = [.. p.Entries.Where(e => e != "lib/net10.0/Ducky.dll")] } : p), tombstone, files)],
+                "Ducky: the package has no lib/net10.0/Ducky.dll"),
             ("Ducky without its generator",
                 [.. NuspecViolations(Libraries(p => Replace(p, "Ducky", null, "analyzers/dotnet/cs/Ducky.Generators.pdb", "buildTransitive/Ducky.targets")), tombstone, files)],
                 "Ducky: the package has no analyzers/dotnet/cs/Ducky.Generators.dll"),

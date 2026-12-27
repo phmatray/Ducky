@@ -8,7 +8,7 @@ Ducky.Reactive writes [Ducky](https://www.nuget.org/packages/Ducky) effects as [
 dotnet add package Ducky.Reactive --prerelease
 ```
 
-Ducky.Reactive targets `net11.0`.
+Ducky.Reactive targets `net10.0` and `net11.0`.
 
 ## Example
 
